@@ -9,10 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Test: an indexed query skips a record that disappears between the stale-index scan and the re-index (covers the last untested branch of re-indexing).
+- Design spec for 1.2, the sync foundation preview (`docs/specs/2026-12-08-swiftlocalstorage-v1.2-sync-foundation-design.md`), and a schema V3 store fixture written by 1.1.
+- Sync foundation (preview, behind `@_spi(SwiftLocalStorageSync)`): `LocalStorageSyncable` types are journaled in the same transaction as their writes, with tombstones for deletes; `storage.sync` gives adapters `pendingChanges`, `acknowledge`, `apply` (conflicts resolved per type, last writer wins by default, an edit beats a delete, echoes skipped, newer payloads preserved), `enqueueExisting` and saved adapter state. Expiring records, key-value entries and unsynced types never sync; `removeAll()` is a local reset.
+- `SyncLoopback` (testing SPI): an in-process sync backend that rejects stale pushes like CloudKit, and 23 two-device sync tests run on both engines.
+- Docs: a *Syncing* DocC article and a README "Sync (preview)" section.
 
 ### Changed
 - Demo app: the Notes list is a live indexed query with title-prefix search (`hasPrefix`, case-insensitive through a lowercased index) and a priority filter (`oneOf`), both running in the store; 5 new demo tests (21 in total).
 - README (Swift Package Index badge, demo table), ROADMAP (optional sync explored in phases) and CONTRIBUTING (main is protected; changes land through pull requests).
+- Internal store schema V4: empty sync tables (journal, per-record sync metadata, adapter state) next to the unchanged record table, through a lightweight V3 → V4 stage. Stores written by 0.1 through 1.1 open unchanged (new V3 fixture test).
+- ROADMAP: sync Phase 1 is built and ships as a preview.
 
 ## [1.1.2] - 2026-09-27
 

@@ -66,4 +66,19 @@ struct MigrationTests {
         #expect(matches.map(\.name) == ["LegacyB"])
         #expect(try await storage.count(IndexedUser.self, matching: [.equals("name", "LegacyA")]) == 1)
     }
+
+    @Test("a v0.6–v1.1 store (schema V3) opens with its records and index values intact")
+    func fromV3() async throws {
+        let (storage, url) = try openFixture("schema-v3", as: "SwiftLocalStorageTests-FromV3")
+        defer { removeStore(at: url) }
+        let idB = try #require(UUID(uuidString: "33333333-3333-3333-3333-33333333333B"))
+
+        #expect(try await storage.fetch(User.self).map(\.name) == ["LegacyV3A", "LegacyV3B"])
+        #expect(try await storage.fetch(IndexedUser.self, matching: [.equals("name", "LegacyV3B")]).map(\.id) == [idB])
+        #expect(try await storage.get(String.self, forKey: "fixture-v3") == "kept")
+
+        // New writes land next to the migrated records.
+        try await storage.save(User.make("New"))
+        #expect(try await storage.count(User.self) == 3)
+    }
 }

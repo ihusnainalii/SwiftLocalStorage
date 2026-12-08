@@ -141,19 +141,83 @@ enum StorageSchemaV3: VersionedSchema {
     }
 }
 
+/// Version 4 adds the sync tables (journal, per-record sync metadata, adapter state) next to an
+/// unchanged V3 `StoredRecord`. The sync tables stay empty unless a type opts in to sync.
+enum StorageSchemaV4: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(4, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [StoredRecord.self, SyncJournalEntry.self, SyncRecordMetadata.self, SyncStateEntry.self]
+    }
+
+    typealias StoredRecord = StorageSchemaV3.StoredRecord
+
+    /// One pending local change per key: the latest upsert, or a tombstone.
+    @Model
+    final class SyncJournalEntry {
+        @Attribute(.unique) var key: String
+        var typeName: String
+        var isDeletion: Bool
+        /// Store-wide, monotonic; an acknowledgement only clears the revision it pushed.
+        var revision: Int
+
+        init(key: String, typeName: String, isDeletion: Bool, revision: Int) {
+            self.key = key
+            self.typeName = typeName
+            self.isDeletion = isDeletion
+            self.revision = revision
+        }
+    }
+
+    /// What the remote side last agreed on for a record.
+    @Model
+    final class SyncRecordMetadata {
+        @Attribute(.unique) var key: String
+        /// Opaque to the core: an adapter's change tag (CloudKit system fields, an ETag, …).
+        var remoteTag: Data?
+        /// The last synced payload, the base for three-way merges.
+        var basePayload: Data?
+        var baseVersion: Int?
+        var remoteModifiedAt: Date?
+
+        init(key: String) {
+            self.key = key
+        }
+    }
+
+    /// Opaque adapter state (sync cursors) and the journal's revision counter.
+    @Model
+    final class SyncStateEntry {
+        @Attribute(.unique) var name: String
+        var data: Data
+
+        init(name: String, data: Data) {
+            self.name = name
+            self.data = data
+        }
+    }
+}
+
 /// The schema new containers are opened with. Bump this (and add a migration stage) together
 /// with every new `VersionedSchema`; `StoredRecord` and the container both follow it.
-typealias CurrentStorageSchema = StorageSchemaV3
+typealias CurrentStorageSchema = StorageSchemaV4
 
-/// The current schema's record type.
+/// The current schema's model types.
 typealias StoredRecord = CurrentStorageSchema.StoredRecord
+typealias SyncJournalEntry = CurrentStorageSchema.SyncJournalEntry
+typealias SyncRecordMetadata = CurrentStorageSchema.SyncRecordMetadata
+typealias SyncStateEntry = CurrentStorageSchema.SyncStateEntry
 
 /// The migration plan every container is opened with.
 enum StorageMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [StorageSchemaV1.self, StorageSchemaV2.self, StorageSchemaV3.self]
+        [StorageSchemaV1.self, StorageSchemaV2.self, StorageSchemaV3.self, StorageSchemaV4.self]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4] }
+
+    /// Adds the empty sync tables; records are untouched.
+    static var v3ToV4: MigrationStage {
+        MigrationStage.lightweight(fromVersion: StorageSchemaV3.self, toVersion: StorageSchemaV4.self)
+    }
 
     /// Adds the nullable index columns; existing records are re-indexed lazily on first query.
     static var v2ToV3: MigrationStage {
