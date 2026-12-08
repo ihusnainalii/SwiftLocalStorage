@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Design spec for 1.2, the sync foundation preview (`docs/specs/2026-12-08-swiftlocalstorage-v1.2-sync-foundation-design.md`), and a schema V3 store fixture written by 1.1.
 
+### Changed
+- Internal store schema V4: empty sync tables (journal, per-record sync metadata, adapter state) next to the unchanged record table, through a lightweight V3 → V4 stage. Stores written by 0.1 through 1.1 open unchanged (new V3 fixture test).
+
 ## [1.1.2] - 2026-09-27
 
 Swift Package Index documentation and a CI fix; the library is unchanged from 1.1.1.
