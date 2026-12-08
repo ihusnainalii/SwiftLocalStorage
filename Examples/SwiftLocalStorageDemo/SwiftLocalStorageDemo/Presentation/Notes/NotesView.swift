@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// User-created data: create, edit, pin, delete. Stored with no expiration.
+/// User-created data: create, edit, pin, delete, search and filter. Stored with no expiration.
 struct NotesView: View {
     @Bindable var viewModel: NotesViewModel
 
@@ -20,7 +20,9 @@ struct NotesView: View {
                 .onDelete { offsets in Task { await viewModel.delete(at: offsets) } }
             }
             .overlay {
-                if viewModel.notes.isEmpty {
+                if viewModel.notes.isEmpty && viewModel.filter.isActive {
+                    ContentUnavailableView.search(text: viewModel.filter.titlePrefix)
+                } else if viewModel.notes.isEmpty {
                     ContentUnavailableView(
                         "No notes", systemImage: "note.text",
                         description: Text("Notes are stored locally and survive relaunches.")
@@ -28,7 +30,25 @@ struct NotesView: View {
                 }
             }
             .navigationTitle("Notes")
+            .searchable(text: $viewModel.filter.titlePrefix, prompt: "Titles starting with")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        ForEach(Note.Priority.allCases) { priority in
+                            Toggle(
+                                priority.rawValue.capitalized,
+                                isOn: Binding(
+                                    get: { viewModel.filter.priorities.contains(priority) },
+                                    set: { _ in viewModel.togglePriority(priority) }
+                                ))
+                        }
+                    } label: {
+                        Label(
+                            "Priority",
+                            systemImage: viewModel.filter.priorities.count < Note.Priority.allCases.count
+                                ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New note", systemImage: "square.and.pencil") { viewModel.startNewNote() }
                 }
@@ -37,8 +57,9 @@ struct NotesView: View {
                 NoteEditor(note: note) { saved in Task { await viewModel.save(saved) } }
             }
             .errorAlert($viewModel.errorMessage)
-            // Live query: saves, pins and deletes show up here without any manual reload.
-            .task { await viewModel.observe() }
+            // Live indexed query: search and priority filter run in the store (hasPrefix / oneOf),
+            // and saves, pins and deletes show up without a manual reload. A new filter restarts it.
+            .task(id: viewModel.filter) { await viewModel.observe() }
         }
     }
 }

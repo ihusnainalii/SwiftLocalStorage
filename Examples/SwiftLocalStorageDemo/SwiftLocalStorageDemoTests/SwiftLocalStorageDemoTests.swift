@@ -214,6 +214,87 @@ struct NotesTests {
         try await eventually { viewModel.notes.map(\.title) == ["From another screen"] }
     }
 
+    @Test("search matches title prefixes in any case, inside the store")
+    func searchByPrefix() async throws {
+        let harness = try Harness()
+        let (viewModel, observation) = observed(harness)
+        defer { observation.cancel() }
+        for title in ["Groceries", "grocery list", "Gym plan", "Ideas"] {
+            await viewModel.save(Note(title: title))
+        }
+        try await eventually { viewModel.notes.count == 4 }
+
+        viewModel.filter.titlePrefix = "GROC"
+        let filtered = Task { await viewModel.observe() }  // what `.task(id: filter)` does
+        defer { filtered.cancel() }
+
+        try await eventually { Set(viewModel.notes.map(\.title)) == ["Groceries", "grocery list"] }
+    }
+
+    @Test("the priority filter and search combine, and new matches appear live")
+    func priorityFilterIsLive() async throws {
+        let harness = try Harness()
+        try await harness.notes.save(Note(title: "Plan A", priority: .high))
+        try await harness.notes.save(Note(title: "Plan B", priority: .low))
+        try await harness.notes.save(Note(title: "Other", priority: .high))
+        let viewModel = NotesViewModel(useCase: ManageNotesUseCase(repository: harness.notes))
+        viewModel.filter = NoteFilter(titlePrefix: "plan", priorities: [.high])
+        let observation = Task { await viewModel.observe() }
+        defer { observation.cancel() }
+
+        try await eventually { viewModel.notes.map(\.title) == ["Plan A"] }
+
+        try await harness.notes.save(Note(title: "Plan C", priority: .high))
+        try await eventually { Set(viewModel.notes.map(\.title)) == ["Plan A", "Plan C"] }
+    }
+
+    @Test("filters map to hasPrefix and oneOf, and an empty filter adds no conditions")
+    func filterConditions() {
+        #expect(LocalNoteRepository.conditions(for: NoteFilter()).isEmpty)
+        #expect(
+            LocalNoteRepository.conditions(for: NoteFilter(titlePrefix: "  Gro ", priorities: [.normal, .high]))
+                == [.hasPrefix("title", "gro"), .oneOf("priority", ["high", "normal"])]
+        )
+    }
+
+    @Test("at least one priority always stays selected")
+    @MainActor
+    func priorityToggleKeepsOne() throws {
+        let viewModel = NotesViewModel(useCase: ManageNotesUseCase(repository: try Harness().notes))
+        viewModel.togglePriority(.low)
+        viewModel.togglePriority(.normal)
+        viewModel.togglePriority(.high)
+        #expect(viewModel.filter.priorities == [.high])
+        viewModel.togglePriority(.low)
+        #expect(viewModel.filter.priorities == [.low, .high])
+        #expect(viewModel.filter.isActive)
+    }
+
+    @Test("notes stored before titles were indexed are found by search")
+    func legacyNotesAreReindexed() async throws {
+        let harness = try Harness()
+        /// The same stored type, as builds before 1.1 saved it: no index values.
+        struct UnindexedNote: Codable, Identifiable, Sendable, LocalStorageNaming, LocalStorageVersioned {
+            static var storageTypeName: String { "Note" }
+            static var storageVersion: Int { 2 }
+            let id: UUID
+            var title: String
+            var body: String
+            var isPinned: Bool
+            var createdAt: Date
+            var priority: Note.Priority
+        }
+        try await harness.storage.save(
+            UnindexedNote(id: UUID(), title: "Old idea", body: "", isPinned: false, createdAt: .now, priority: .normal))
+
+        let viewModel = NotesViewModel(useCase: ManageNotesUseCase(repository: harness.notes))
+        viewModel.filter.titlePrefix = "old"
+        let observation = Task { await viewModel.observe() }
+        defer { observation.cancel() }
+
+        try await eventually { viewModel.notes.map(\.title) == ["Old idea"] }
+    }
+
     @Test("notes saved by earlier builds (no priority) migrate to v2 on read")
     func migratesLegacyNotes() async throws {
         /// Exactly what demo builds before 0.5 stored under "Note".
