@@ -7,7 +7,7 @@ against the code in this repository.
 | Tab | Demonstrates |
 |---|---|
 | **Catalog** | Cache-first loading of `Codable` DTOs from a simulated API: `save(_:expiration:)`, lazy expiry, `metadata(_:id:)` (cached time, live expiry countdown, payload size), **paging** 4 at a time (**Load more**), with the **category filter** and **sort by price** running on indexed fields (`Product: LocalStorageIndexed`) via `page(_:matching:orderedBy:page:pageSize:)`, bulk `delete`, `deleteAll`. Pull to refresh forces the network; **Load** serves the cache while it is live. |
-| **Notes** | User data through `LocalRepository<Note>`: create, edit, pin and swipe-delete, rendered from a **live query** (`updates()`), so no screen ever reloads by hand. `Note` is on **stored version 2** (a required `priority`); notes saved by pre-0.5 builds are upgraded on first read by the `StorageMigration` in `Data/Repositories`. Nothing expires, and notes survive relaunches. |
+| **Notes** | User data through `LocalRepository<Note>`: create, edit, pin and swipe-delete, rendered from a **live indexed query** (`updates(matching:)`), so no screen ever reloads by hand. Search (titles starting with the text, any case) and the priority menu run inside the store with `.hasPrefix` and `.oneOf` on two indexes, `title` (lowercased) and `priority`; changing either restarts the live query. `Note` is on **stored version 2** (a required `priority`); notes saved by pre-0.5 builds are upgraded on first read by the `StorageMigration` in `Data/Repositories`. Nothing expires, and notes survive relaunches. |
 | **Settings** | Key-value storage: one `Codable` struct under `"settings"` (appearance, sort order, cache lifetime) plus a launch counter and last-launch `Date`. |
 | **Inspector** | A **live change feed** merged from `changes(of: Product.self)` and `changes(of: Note.self)` (running for the app's lifetime, so it records changes made in other tabs), counts that refresh on every change, `removeExpired()`, `removeAll()`, and the storage log from a custom `StorageLogger`, showing that payloads are never logged. |
 
@@ -66,6 +66,9 @@ clock, so cache expiry is tested deterministically without waiting:
 - paging 4 at a time with no extra network calls; category filter and price order combined in the store, sorted across pages
 - sort preference, delete, clear cache
 - notes rendered from a live query: saves, pins, deletes and writes from elsewhere appear without reloads
+- search by title prefix in any case, the priority filter, both combined, and new matches appearing live
+- a filter maps to `.hasPrefix` / `.oneOf` (and an empty filter to no conditions); one priority always stays selected
+- notes saved before titles were indexed are re-indexed and found by search
 - a note stored by a pre-0.5 build migrates from v1 to v2 on read
 - the Inspector's live change feed and count refresh
 - settings round-trip through key-value storage, launch counting

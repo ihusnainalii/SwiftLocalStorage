@@ -38,6 +38,14 @@ struct Note: Codable, Identifiable, Sendable, Hashable {
     }
 }
 
+/// What the Notes list shows: titles starting with `titlePrefix` (any case), at the chosen priorities.
+struct NoteFilter: Sendable, Equatable, Hashable {
+    var titlePrefix = ""
+    var priorities = Set(Note.Priority.allCases)
+
+    var isActive: Bool { !titlePrefix.isEmpty || priorities.count < Note.Priority.allCases.count }
+}
+
 struct AppSettings: Codable, Sendable, Equatable {
     enum Appearance: String, Codable, Sendable, CaseIterable, Identifiable {
         case system, light, dark

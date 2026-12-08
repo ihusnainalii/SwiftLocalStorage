@@ -28,6 +28,8 @@ Start a Discussion that describes the problem you're trying to solve. Check
 ## Submitting pull requests
 
 - **Discuss non-trivial changes first** in Discussions.
+- **`main` is protected:** every change, including releases, lands through a pull request whose
+  required checks ("CI passed" and gitleaks) are green. Direct pushes and force-pushes are blocked.
 - **Branch naming:** `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `test/<topic>`, `chore/<topic>`.
 - **Conventional Commits** for every commit and the PR title: `feat(cache): …`, `fix: …`,
   `docs: …`, `test: …`, `ci: …`, `chore(release): x.y.z`.

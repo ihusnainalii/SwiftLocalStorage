@@ -16,6 +16,7 @@
   <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6.0-orange.svg" alt="Swift 6" /></a>
   <a href="https://swift.org/package-manager"><img src="https://img.shields.io/badge/SPM-compatible-brightgreen.svg" alt="SPM" /></a>
   <a href="Package.swift"><img src="https://img.shields.io/badge/platforms-iOS%2017%20%7C%20macOS%2014%20%7C%20tvOS%2017%20%7C%20watchOS%2010%20%7C%20visionOS%201-lightgrey.svg" alt="Platforms" /></a>
+  <a href="https://swiftpackageindex.com/ihusnainalii/SwiftLocalStorage"><img src="https://img.shields.io/badge/Swift%20Package%20Index-listed-F05138.svg" alt="Swift Package Index" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License" /></a>
 </p>
 
@@ -1018,7 +1019,7 @@ built with Clean Architecture + MVVM:
 | Tab | Shows |
 |---|---|
 | **Catalog** | cache-first loading with a live expiry countdown, paging, and a category filter and price sort on indexed fields |
-| **Notes** | a CRUD repository rendered from a live query; `Note` is on version 2 with a migration |
+| **Notes** | a CRUD repository rendered from a live indexed query, with prefix search (`hasPrefix`) and a priority filter (`oneOf`) running in the store; `Note` is on version 2 with a migration |
 | **Settings** | key-value storage for preferences and launch bookkeeping |
 | **Inspector** | a live change feed, record counts, `removeExpired()`, delete-all and the storage log |
 

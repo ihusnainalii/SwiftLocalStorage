@@ -281,4 +281,51 @@ struct IndexTests {
         #expect(query.order == IndexQuery.Order(slot: 2, isString: false, ascending: false))
         #expect(StorageFilter.equals("x", 1) == StorageFilter.equals("x", 1.0))
     }
+
+    /// Forwards to an in-memory engine but reports one extra stale key whose record is gone, as
+    /// if it were deleted between the stale-key scan and the re-index.
+    actor VanishingRecordEngine: StorageEngine {
+        let base = InMemoryStorageEngine()
+        static let phantomKey = StorageKey.entity(typeName: "Member", id: "phantom")
+
+        func staleIndexKeys(typeName: String, signature: String) async throws -> [String] {
+            try await base.staleIndexKeys(typeName: typeName, signature: signature) + [Self.phantomKey]
+        }
+        func upsert(_ writes: [RecordWrite], now: Date) async throws -> Set<String> {
+            try await base.upsert(writes, now: now)
+        }
+        func record(forKey key: String) async throws -> RecordSnapshot? { try await base.record(forKey: key) }
+        func rewrite(key: String, payload: Data, schemaVersion: Int, index: IndexValues?) async throws {
+            try await base.rewrite(key: key, payload: payload, schemaVersion: schemaVersion, index: index)
+        }
+        func setIndex(key: String, values: IndexValues) async throws {
+            try await base.setIndex(key: key, values: values)
+        }
+        func records(
+            kind: RecordKind, typeName: String, now: Date, sort: StorageSort, limit: Int?, offset: Int,
+            index: IndexQuery?
+        ) async throws -> [RecordSnapshot] {
+            try await base.records(
+                kind: kind, typeName: typeName, now: now, sort: sort, limit: limit, offset: offset, index: index)
+        }
+        func count(kind: RecordKind, typeName: String, now: Date, index: IndexQuery?) async throws -> Int {
+            try await base.count(kind: kind, typeName: typeName, now: now, index: index)
+        }
+        func delete(keys: [String]) async throws { try await base.delete(keys: keys) }
+        func deleteAll(kind: RecordKind, typeName: String) async throws {
+            try await base.deleteAll(kind: kind, typeName: typeName)
+        }
+        func deleteExpired(now: Date) async throws -> Int { try await base.deleteExpired(now: now) }
+        func deleteAll() async throws { try await base.deleteAll() }
+    }
+
+    @Test("re-indexing skips a record that disappears mid-scan")
+    func reindexSkipsVanishedRecord() async throws {
+        let storage = LocalStorage(configuration: .inMemory, engine: VanishingRecordEngine(), now: { Date() })
+        try await storage.save(PlainMember(id: 1, role: "admin", age: 30, joined: nil))
+
+        let admins = try await storage.fetch(Member.self, matching: [.equals("role", "admin")])
+
+        #expect(admins.map(\.id) == [1])
+    }
 }

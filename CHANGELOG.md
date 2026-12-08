@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+
+### Added
+- Test: an indexed query skips a record that disappears between the stale-index scan and the re-index (covers the last untested branch of re-indexing).
+
+### Changed
+- Demo app: the Notes list is a live indexed query with title-prefix search (`hasPrefix`, case-insensitive through a lowercased index) and a priority filter (`oneOf`), both running in the store; 5 new demo tests (21 in total).
+- README (Swift Package Index badge, demo table), ROADMAP (optional sync explored in phases) and CONTRIBUTING (main is protected; changes land through pull requests).
+
 ## [1.1.2] - 2026-09-27
 
 Swift Package Index documentation and a CI fix; the library is unchanged from 1.1.1.

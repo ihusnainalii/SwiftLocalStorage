@@ -6,6 +6,8 @@ final class NotesViewModel {
     private(set) var notes: [Note] = []
     var editing: Note?
     var errorMessage: String?
+    /// Changing it restarts the live query (the view keys its `.task` on it).
+    var filter = NoteFilter()
 
     private let useCase: ManageNotesUseCase
 
@@ -16,7 +18,7 @@ final class NotesViewModel {
     /// Keeps `notes` current for as long as the calling task runs (use it from `.task`).
     func observe() async {
         do {
-            for try await batch in useCase.observe() {
+            for try await batch in useCase.observe(filter) {
                 notes = ManageNotesUseCase.sorted(batch)
             }
         } catch {
@@ -25,6 +27,15 @@ final class NotesViewModel {
     }
 
     func startNewNote() { editing = Note() }
+
+    func togglePriority(_ priority: Note.Priority) {
+        if filter.priorities.contains(priority) {
+            // Keep at least one priority selected, or the list could never show anything.
+            if filter.priorities.count > 1 { filter.priorities.remove(priority) }
+        } else {
+            filter.priorities.insert(priority)
+        }
+    }
 
     func save(_ note: Note) async {
         await perform { try await useCase.save(note) }
