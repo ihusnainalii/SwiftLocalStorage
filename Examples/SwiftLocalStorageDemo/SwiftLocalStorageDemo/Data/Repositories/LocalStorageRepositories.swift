@@ -18,6 +18,14 @@ extension Note: LocalStorageNaming, LocalStorageVersioned {
     static var storageVersion: Int { 2 }
 }
 
+/// Title (lowercased, so search ignores case) and priority are indexed, so the Notes search and
+/// priority filter run inside the store, even as a live query.
+extension Note: LocalStorageIndexed {
+    static var storageIndexes: [StorageIndex<Note>] {
+        [.string("title") { $0.title.lowercased() }, .string("priority") { $0.priority.rawValue }]
+    }
+}
+
 /// Every stored-shape upgrade the app knows about; passed to `LocalStorageConfiguration`.
 enum StorageMigrations {
     /// The shape of a note as demo builds before 0.5 stored it.
@@ -101,7 +109,20 @@ struct LocalNoteRepository: NoteRepository {
     }
 
     func all() async throws -> [Note] { try await notes.fetchAll() }
-    func observeAll() -> AsyncThrowingStream<[Note], any Error> { notes.updates() }
+    func observe(_ filter: NoteFilter) -> AsyncThrowingStream<[Note], any Error> {
+        notes.updates(matching: Self.conditions(for: filter))
+    }
+
+    /// `hasPrefix` for the search text, `oneOf` for the priorities; no conditions means every note.
+    static func conditions(for filter: NoteFilter) -> [StorageFilter] {
+        var conditions: [StorageFilter] = []
+        let prefix = filter.titlePrefix.trimmingCharacters(in: .whitespaces).lowercased()
+        if !prefix.isEmpty { conditions.append(.hasPrefix("title", prefix)) }
+        if filter.priorities.count < Note.Priority.allCases.count {
+            conditions.append(.oneOf("priority", filter.priorities.map(\.rawValue).sorted()))
+        }
+        return conditions
+    }
     func save(_ note: Note) async throws { try await notes.save(note) }
     func delete(_ items: [Note]) async throws { try await notes.delete(items) }
 }

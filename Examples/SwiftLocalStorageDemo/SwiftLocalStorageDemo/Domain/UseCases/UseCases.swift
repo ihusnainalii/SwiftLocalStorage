@@ -27,9 +27,9 @@ struct ManageNotesUseCase: Sendable {
         Self.sorted(try await repository.all())
     }
 
-    /// Live notes; sort each emission with ``sorted(_:)``.
-    func observe() -> AsyncThrowingStream<[Note], any Error> {
-        repository.observeAll()
+    /// Live notes matching `filter`; sort each emission with ``sorted(_:)``.
+    func observe(_ filter: NoteFilter = NoteFilter()) -> AsyncThrowingStream<[Note], any Error> {
+        repository.observe(filter)
     }
 
     /// Pinned first, then newest first.

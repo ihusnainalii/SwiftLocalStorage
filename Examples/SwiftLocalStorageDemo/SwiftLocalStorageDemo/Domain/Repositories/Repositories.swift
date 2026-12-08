@@ -13,8 +13,8 @@ protocol ProductRepository: Sendable {
 
 protocol NoteRepository: Sendable {
     func all() async throws -> [Note]
-    /// The current notes, then the notes again after every change.
-    func observeAll() -> AsyncThrowingStream<[Note], any Error>
+    /// The notes matching `filter`, then again after every change.
+    func observe(_ filter: NoteFilter) -> AsyncThrowingStream<[Note], any Error>
     func save(_ note: Note) async throws
     func delete(_ notes: [Note]) async throws
 }
