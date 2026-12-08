@@ -14,6 +14,21 @@
 | **1.0.0** | API freeze (CI breakage check), DocC catalog, benchmarks target, linear batch saves, multi-platform CI (iOS, macOS, tvOS, watchOS, visionOS) |
 | **1.1.0** | Live queries over indexed filters, `hasPrefix` / `oneOf` string filters, batched `where:` and `migrateAll`, Actions on Node 24 |
 
+## Exploring: optional sync (local-first)
+
+Raised by the community after 1.1: keep SwiftLocalStorage the local source of truth and add an
+**optional**, provider-agnostic sync layer on top, so apps get multi-device sync without accounts
+or a server of their own.
+
+| Phase | Scope |
+|---|---|
+| 1. Sync foundation | Types opt in to sync; local changes are recorded in a change journal in the same transaction as the write; deletes leave tombstones; a small adapter API (pending changes, acknowledge, apply remote) with per-type conflict resolution (last writer wins by default, custom merges). The core stays dependency-free. |
+| 2. CloudKit adapter | A separate library product built on `CKSyncEngine`. |
+| 3. File-based adapters | A local or iCloud Drive folder first; Dropbox and Google Drive as separate packages. |
+
+Cached (expiring) records and key-value entries stay device-local. This is a direction, not a
+commitment: feedback on the design is welcome in Discussions.
+
 ## Beyond 1.0 (candidates)
 
 - A companion package with a generic cached repository (`cacheFirst`, `networkFirst`,

@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - Demo app: the Notes list is a live indexed query with title-prefix search (`hasPrefix`, case-insensitive through a lowercased index) and a priority filter (`oneOf`), both running in the store; 5 new demo tests (21 in total).
+- README (Swift Package Index badge, demo table), ROADMAP (optional sync explored in phases) and CONTRIBUTING (main is protected; changes land through pull requests).
 
 ## [1.1.2] - 2026-09-27
 
