@@ -17,6 +17,47 @@ struct RecordWrite: Sendable, Equatable {
     var schemaVersion = 1
     /// Index slot values when the type is ``LocalStorageIndexed``; `nil` clears them.
     var index: IndexValues?
+    /// Record the write in the sync journal, in the same transaction (synced types only).
+    var journal = false
+    /// The modification time to store instead of the batch's `now` (remote changes keep theirs).
+    var updatedAt: Date?
+}
+
+/// One pending local change in the sync journal.
+struct JournalSnapshot: Sendable, Equatable {
+    var key: String
+    var typeName: String
+    var isDeletion: Bool
+    var revision: Int
+}
+
+/// What the remote side last agreed on for a record.
+struct SyncMetadataSnapshot: Sendable, Equatable {
+    var key: String
+    var remoteTag: Data?
+    var basePayload: Data?
+    var baseVersion: Int?
+    var remoteModifiedAt: Date?
+}
+
+/// A resolved batch of remote changes, applied in one transaction.
+struct RemoteApplyBatch: Sendable {
+    struct Deletion: Sendable, Equatable {
+        var key: String
+        var typeName: String
+        /// Leave a tombstone (the resolver chose to delete on both sides).
+        var journal: Bool
+    }
+
+    var writes: [RecordWrite] = []
+    var deletions: [Deletion] = []
+    var metadata: [SyncMetadataSnapshot] = []
+    var removedMetadata: [String] = []
+    var clearedJournal: [String] = []
+    /// The journal revision each touched key was resolved against (0 = no entry). A key whose
+    /// journal changed since is left untouched and reported back, so a local edit that raced the
+    /// apply is never overwritten.
+    var expectedRevisions: [String: Int] = [:]
 }
 
 /// An immutable copy of a stored record, never a live `@Model` object, so it can leave the actor.
@@ -81,6 +122,61 @@ protocol StorageEngine: Sendable {
     /// Deletes every record with `expiresAt <= now`; returns how many.
     func deleteExpired(now: Date) async throws -> Int
 
-    /// Deletes everything.
+    /// Deletes everything, including the sync journal, metadata and adapter state.
     func deleteAll() async throws
+
+    // MARK: Sync (journaling engines only; others get the defaults below)
+
+    /// Deletes `keys`, leaving tombstones in the journal when `journal` is set.
+    func delete(keys: [String], journal: Bool) async throws
+
+    /// Deletes every record of one kind + type, leaving tombstones when `journal` is set.
+    func deleteAll(kind: RecordKind, typeName: String, journal: Bool) async throws
+
+    /// Up to `limit` pending journal entries, oldest revision first.
+    func journal(limit: Int) async throws -> [JournalSnapshot]
+
+    /// The pending journal entries for `keys`.
+    func journalEntries(forKeys keys: [String]) async throws -> [String: JournalSnapshot]
+
+    /// The sync metadata for `keys`.
+    func syncMetadata(forKeys keys: [String]) async throws -> [String: SyncMetadataSnapshot]
+
+    /// Journals every live, non-expiring entity of `typeName` that was never synced and has no
+    /// pending entry (records saved before the type opted in to sync); returns how many.
+    func journalUnsynced(typeName: String) async throws -> Int
+
+    /// Clears each entry whose revision still matches and records the pushed state as synced.
+    func acknowledge(_ acks: [SyncAcknowledgement]) async throws
+
+    /// Applies `batch` in one transaction; returns the keys skipped because their journal changed.
+    func applyRemote(_ batch: RemoteApplyBatch, now: Date) async throws -> Set<String>
+
+    /// An adapter's opaque state.
+    func syncState(named name: String) async throws -> Data?
+
+    /// Stores (or with `nil`, removes) an adapter's opaque state.
+    func setSyncState(_ data: Data?, named name: String) async throws
+}
+
+/// Thrown by engines that don't keep a sync journal.
+struct SyncNotSupported: Error {}
+
+extension StorageEngine {
+    func delete(keys: [String], journal: Bool) async throws { try await delete(keys: keys) }
+    func deleteAll(kind: RecordKind, typeName: String, journal: Bool) async throws {
+        try await deleteAll(kind: kind, typeName: typeName)
+    }
+    func journal(limit: Int) async throws -> [JournalSnapshot] { throw SyncNotSupported() }
+    func journalEntries(forKeys keys: [String]) async throws -> [String: JournalSnapshot] {
+        throw SyncNotSupported()
+    }
+    func syncMetadata(forKeys keys: [String]) async throws -> [String: SyncMetadataSnapshot] {
+        throw SyncNotSupported()
+    }
+    func journalUnsynced(typeName: String) async throws -> Int { throw SyncNotSupported() }
+    func acknowledge(_ acks: [SyncAcknowledgement]) async throws { throw SyncNotSupported() }
+    func applyRemote(_ batch: RemoteApplyBatch, now: Date) async throws -> Set<String> { throw SyncNotSupported() }
+    func syncState(named name: String) async throws -> Data? { throw SyncNotSupported() }
+    func setSyncState(_ data: Data?, named name: String) async throws { throw SyncNotSupported() }
 }

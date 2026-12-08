@@ -35,7 +35,7 @@ actor SwiftDataEngine: StorageEngine {
     /// The last `sequence` handed out; loaded lazily from the store on first insert.
     private var lastSequence: Int?
 
-    private func nextSequence() throws -> Int {
+    func nextSequence() throws -> Int {
         if lastSequence == nil {
             var descriptor = FetchDescriptor<StoredRecord>(sortBy: [SortDescriptor(\.sequence, order: .reverse)])
             descriptor.fetchLimit = 1
@@ -46,39 +46,57 @@ actor SwiftDataEngine: StorageEngine {
     }
 
     func upsert(_ writes: [RecordWrite], now: Date) async throws -> Set<String> {
-        let sequenceBeforeBatch = lastSequence
+        try transaction { try writeRecords(writes, now: now) }
+    }
+
+    /// Inserts or updates `writes` (journaling the ones that ask for it) without saving.
+    func writeRecords(_ writes: [RecordWrite], now: Date) throws -> Set<String> {
         var inserted = Set<String>()
-        do {
-            // One lookup for the whole batch: a fetch per write rescans the pending inserts,
-            // which made large batches quadratic.
-            var existingModels = try models(forKeys: Array(Set(writes.map(\.key))))
-            for write in writes {
-                if let existing = existingModels[write.key] {
-                    existing.kind = write.kind.rawValue
-                    existing.typeName = write.typeName
-                    existing.payload = write.payload
-                    existing.schemaVersion = write.schemaVersion
-                    existing.updatedAt = now
-                    existing.expiresAt = write.expiresAt
-                    existing.apply(write.index)
-                } else {
-                    let model = StoredRecord(
-                        key: write.key, kind: write.kind.rawValue, typeName: write.typeName,
-                        payload: write.payload, schemaVersion: write.schemaVersion,
-                        createdAt: now, updatedAt: now, expiresAt: write.expiresAt,
-                        sequence: try nextSequence()
-                    )
-                    model.apply(write.index)
-                    modelContext.insert(model)
-                    existingModels[write.key] = model
-                    inserted.insert(write.key)
-                }
+        // One lookup for the whole batch: a fetch per write rescans the pending inserts,
+        // which made large batches quadratic.
+        var existingModels = try models(forKeys: Array(Set(writes.map(\.key))))
+        let journaled = writes.filter(\.journal)
+        var entries = try journalModels(forKeys: journaled.map(\.key))
+        for write in writes {
+            let updatedAt = write.updatedAt ?? now
+            if let existing = existingModels[write.key] {
+                existing.kind = write.kind.rawValue
+                existing.typeName = write.typeName
+                existing.payload = write.payload
+                existing.schemaVersion = write.schemaVersion
+                existing.updatedAt = updatedAt
+                existing.expiresAt = write.expiresAt
+                existing.apply(write.index)
+            } else {
+                let model = StoredRecord(
+                    key: write.key, kind: write.kind.rawValue, typeName: write.typeName,
+                    payload: write.payload, schemaVersion: write.schemaVersion,
+                    createdAt: updatedAt, updatedAt: updatedAt, expiresAt: write.expiresAt,
+                    sequence: try nextSequence()
+                )
+                model.apply(write.index)
+                modelContext.insert(model)
+                existingModels[write.key] = model
+                inserted.insert(write.key)
             }
+            if write.journal {
+                try recordChange(key: write.key, typeName: write.typeName, isDeletion: false, entries: &entries)
+            }
+        }
+        return inserted
+    }
+
+    /// Runs `body` and saves, or rolls the context (and the cached counters) back on failure.
+    func transaction<R>(_ body: () throws -> R) throws -> R {
+        let (sequenceBefore, revisionBefore) = (lastSequence, lastRevision)
+        do {
+            let result = try body()
+            try persistRevision()
             try modelContext.save()
-            return inserted
+            return result
         } catch {
             modelContext.rollback()
-            lastSequence = sequenceBeforeBatch
+            (lastSequence, lastRevision) = (sequenceBefore, revisionBefore)
             throw error
         }
     }
@@ -312,14 +330,22 @@ actor SwiftDataEngine: StorageEngine {
     }
 
     func deleteAll() async throws {
-        try modelContext.delete(model: StoredRecord.self)
-        try modelContext.save()
+        try transaction {
+            try modelContext.delete(model: StoredRecord.self)
+            try modelContext.delete(model: SyncJournalEntry.self)
+            try modelContext.delete(model: SyncRecordMetadata.self)
+            try modelContext.delete(model: SyncStateEntry.self)
+        }
+        lastRevision = nil
     }
+
+    /// The last journal revision handed out; persisted so revisions stay monotonic across launches.
+    var lastRevision: Int?
 
     // MARK: - Helpers
 
     /// The stored models for `keys`, fetched in chunks that stay under SQLite's variable limit.
-    private func models(forKeys keys: [String]) throws -> [String: StoredRecord] {
+    func models(forKeys keys: [String]) throws -> [String: StoredRecord] {
         var result: [String: StoredRecord] = [:]
         for start in stride(from: 0, to: keys.count, by: 500) {
             let chunk = Array(keys[start..<min(start + 500, keys.count)])

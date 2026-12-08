@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Design spec for 1.2, the sync foundation preview (`docs/specs/2026-12-08-swiftlocalstorage-v1.2-sync-foundation-design.md`), and a schema V3 store fixture written by 1.1.
+- Sync foundation (preview, behind `@_spi(SwiftLocalStorageSync)`): `LocalStorageSyncable` types are journaled in the same transaction as their writes, with tombstones for deletes; `storage.sync` gives adapters `pendingChanges`, `acknowledge`, `apply` (conflicts resolved per type, last writer wins by default, an edit beats a delete, echoes skipped, newer payloads preserved), `enqueueExisting` and saved adapter state. Expiring records, key-value entries and unsynced types never sync; `removeAll()` is a local reset.
+- `SyncLoopback` (testing SPI): an in-process sync backend that rejects stale pushes like CloudKit, and 23 two-device sync tests run on both engines.
 
 ### Changed
 - Internal store schema V4: empty sync tables (journal, per-record sync metadata, adapter state) next to the unchanged record table, through a lightweight V3 → V4 stage. Stores written by 0.1 through 1.1 open unchanged (new V3 fixture test).

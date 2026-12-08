@@ -12,6 +12,10 @@ import Foundation
     private var order: [String: Int] = [:]
     private var sequence = 0
     private var indexes: [String: IndexValues] = [:]
+    private var journalEntries: [String: JournalSnapshot] = [:]
+    private var metadata: [String: SyncMetadataSnapshot] = [:]
+    private var states: [String: Data] = [:]
+    private var lastRevision = 0
 
     @_spi(SwiftLocalStorageTesting) public init() {}
 
@@ -109,8 +113,21 @@ import Foundation
         keys.forEach(remove)
     }
 
+    func delete(keys: [String], journal: Bool) async throws {
+        for key in keys {
+            guard let row = rows[key] else { continue }
+            remove(key)
+            if journal { recordDeletion(key: key, typeName: row.typeName) }
+        }
+    }
+
     func deleteAll(kind: RecordKind, typeName: String) async throws {
         rows.values.filter { $0.kind == kind && $0.typeName == typeName }.forEach { remove($0.key) }
+    }
+
+    func deleteAll(kind: RecordKind, typeName: String, journal: Bool) async throws {
+        let keys = rows.values.filter { $0.kind == kind && $0.typeName == typeName }.map(\.key)
+        try await delete(keys: keys, journal: journal)
     }
 
     func deleteExpired(now: Date) async throws -> Int {
@@ -123,9 +140,97 @@ import Foundation
         rows.removeAll()
         order.removeAll()
         indexes.removeAll()
+        journalEntries.removeAll()
+        metadata.removeAll()
+        states.removeAll()
+    }
+
+    // MARK: - Sync
+
+    func journal(limit: Int) async throws -> [JournalSnapshot] {
+        Array(journalEntries.values.sorted { $0.revision < $1.revision }.prefix(limit))
+    }
+
+    func journalEntries(forKeys keys: [String]) async throws -> [String: JournalSnapshot] {
+        journalEntries.filter { keys.contains($0.key) }
+    }
+
+    func syncMetadata(forKeys keys: [String]) async throws -> [String: SyncMetadataSnapshot] {
+        metadata.filter { keys.contains($0.key) }
+    }
+
+    func journalUnsynced(typeName: String) async throws -> Int {
+        let keys = rows.values
+            .filter { $0.kind == .entity && $0.typeName == typeName && $0.expiresAt == nil }
+            .map(\.key)
+            .filter { metadata[$0] == nil && journalEntries[$0] == nil }
+        for key in keys.sorted(by: { (order[$0] ?? 0) < (order[$1] ?? 0) }) {
+            recordUpsert(key: key, typeName: typeName)
+        }
+        return keys.count
+    }
+
+    func acknowledge(_ acks: [SyncAcknowledgement]) async throws {
+        for ack in acks {
+            guard let entry = journalEntries[ack.key], entry.revision == ack.revision else { continue }
+            journalEntries[ack.key] = nil
+            if entry.isDeletion {
+                metadata[ack.key] = nil
+            } else if let row = rows[ack.key] {
+                metadata[ack.key] = SyncMetadataSnapshot(
+                    key: ack.key, remoteTag: ack.remoteTag, basePayload: row.payload,
+                    baseVersion: row.schemaVersion, remoteModifiedAt: row.updatedAt)
+            }
+        }
+    }
+
+    func applyRemote(_ batch: RemoteApplyBatch, now: Date) async throws -> Set<String> {
+        let skipped = Set(
+            batch.expectedRevisions.filter { (journalEntries[$0.key]?.revision ?? 0) != $0.value }.keys)
+        for snapshot in batch.metadata where !skipped.contains(snapshot.key) {
+            metadata[snapshot.key] = snapshot
+        }
+        for key in batch.removedMetadata where !skipped.contains(key) {
+            metadata[key] = nil
+        }
+        for key in batch.clearedJournal where !skipped.contains(key) {
+            journalEntries[key] = nil
+        }
+        for write in batch.writes where !skipped.contains(write.key) {
+            store(write, now: now)
+        }
+        for deletion in batch.deletions where !skipped.contains(deletion.key) {
+            remove(deletion.key)
+            if deletion.journal { recordDeletion(key: deletion.key, typeName: deletion.typeName) }
+        }
+        return skipped
+    }
+
+    func syncState(named name: String) async throws -> Data? {
+        states[name]
+    }
+
+    func setSyncState(_ data: Data?, named name: String) async throws {
+        states[name] = data
+    }
+
+    private func recordUpsert(key: String, typeName: String) {
+        lastRevision += 1
+        journalEntries[key] = JournalSnapshot(key: key, typeName: typeName, isDeletion: false, revision: lastRevision)
+    }
+
+    /// A tombstone, unless the record was never synced: then there is nothing to delete remotely.
+    private func recordDeletion(key: String, typeName: String) {
+        guard metadata[key] != nil else {
+            journalEntries[key] = nil
+            return
+        }
+        lastRevision += 1
+        journalEntries[key] = JournalSnapshot(key: key, typeName: typeName, isDeletion: true, revision: lastRevision)
     }
 
     private func store(_ write: RecordWrite, now: Date) {
+        let now = write.updatedAt ?? now
         let createdAt = rows[write.key]?.createdAt ?? now
         if order[write.key] == nil {
             sequence += 1
@@ -136,6 +241,7 @@ import Foundation
             schemaVersion: write.schemaVersion, createdAt: createdAt, updatedAt: now, expiresAt: write.expiresAt
         )
         indexes[write.key] = write.index
+        if write.journal { recordUpsert(key: write.key, typeName: write.typeName) }
     }
 
     private func remove(_ key: String) {
