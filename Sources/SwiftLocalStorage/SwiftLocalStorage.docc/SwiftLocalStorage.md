@@ -82,6 +82,10 @@ between app versions.
 - ``OSLogStorageLogger``
 - ``NoopStorageLogger``
 
+### Syncing (preview)
+
+- <doc:Syncing>
+
 ### Testing and stability
 
 - <doc:Testing>

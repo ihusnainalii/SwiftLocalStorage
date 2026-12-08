@@ -44,6 +44,7 @@
 - [Queries: sorting, paging, filtering](#queries-sorting-paging-filtering)
 - [Indexed fields](#indexed-fields)
 - [Observation and SwiftUI](#observation-and-swiftui)
+- [Sync (preview)](#sync-preview)
 - [Cache expiration](#cache-expiration)
 - [Metadata](#metadata)
 - [Configuration](#configuration)
@@ -543,6 +544,38 @@ for try await user in storage.all(User.self, batchSize: 200) {
 ```
 
 Repositories have `changes()`, `updates(options:)` and `all(batchSize:)`.
+
+---
+
+## Sync (preview)
+
+SwiftLocalStorage can journal local changes so a **sync adapter** moves them between devices. The
+store stays the source of truth, and there are no accounts or servers of your own. This release
+ships the foundation: a CloudKit adapter is next.
+
+```swift
+@_spi(SwiftLocalStorageSync) import SwiftLocalStorage
+
+extension Note: LocalStorageSyncable {
+    static var storageTypeName: String { "Note" }   // the same name in every target
+}
+
+var configuration = LocalStorageConfiguration()
+configuration.syncedTypes = [Note.self]
+let storage = try LocalStorage(configuration: configuration)
+```
+
+- **Journaled in the same transaction.** Saves and deletes of synced types are recorded with the
+  write itself, and deletes leave tombstones. Cached records (saved with an expiration), key-value
+  entries and unsynced types stay on the device.
+- **Conflicts are resolved for you.** The default is last writer wins, and an edit beats a
+  delete. Override `resolve(_:)` to merge, with the last synced version available as `base`.
+- **Adapters only move bytes:** `pendingChanges`, `acknowledge`, `apply` and a saved cursor. See
+  the *Syncing* article in the DocC catalog. `SyncLoopback` runs two-device scenarios in tests.
+- **`removeAll()` is a local reset.** Nothing is deleted on other devices.
+
+The API is a preview behind `@_spi(SwiftLocalStorageSync)`. It joins the 1.x stability promise
+once the CloudKit adapter has proven it.
 
 ---
 
