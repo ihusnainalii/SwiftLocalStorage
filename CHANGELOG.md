@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
+An opt-in sync foundation (preview) and a searchable demo. The stable 1.x API is unchanged.
 
 ### Added
 - Test: an indexed query skips a record that disappears between the stale-index scan and the re-index (covers the last untested branch of re-indexing).
@@ -194,7 +197,8 @@ The API is now stable: every 1.x release stays source-compatible with this one.
 - GitHub Actions CI: build with warnings as errors and run tests on macOS.
 - README with installation, usage, key-value, repository, type naming and DTO evolution guidance.
 
-[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.0.0...v1.1.0
