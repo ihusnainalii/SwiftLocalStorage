@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+
+### Added
+- Design spec for 1.2, the sync foundation preview (`docs/specs/2026-12-08-swiftlocalstorage-v1.2-sync-foundation-design.md`), and a schema V3 store fixture written by 1.1.
+
 ## [1.1.2] - 2026-09-27
 
 Swift Package Index documentation and a CI fix; the library is unchanged from 1.1.1.
