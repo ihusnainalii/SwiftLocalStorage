@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+
+### Added
+- Design spec for the CloudKit adapter, sync Phase 2 (`docs/specs/2026-12-09-swiftlocalstorage-cloudkit-adapter-design.md`).
+
 ## [1.2.0] - 2026-12-08
 
 An opt-in sync foundation (preview) and a searchable demo. The stable 1.x API is unchanged.
