@@ -101,7 +101,7 @@ private actor Session {
 }
 
 /// Forwards `CKSyncEngine` callbacks to the coordinator.
-private final class EngineDelegate: CKSyncEngineDelegate, Sendable {
+final class EngineDelegate: CKSyncEngineDelegate, Sendable {
     let coordinator: CloudKitSyncCoordinator
     let emit: @Sendable (CloudKitSyncEvent) -> Void
 

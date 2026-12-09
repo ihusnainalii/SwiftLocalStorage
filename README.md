@@ -551,8 +551,8 @@ Repositories have `changes()`, `updates(options:)` and `all(batchSize:)`.
 ## Sync (preview)
 
 SwiftLocalStorage can journal local changes so a **sync adapter** moves them between devices. The
-store stays the source of truth, and there are no accounts or servers of your own. This release
-ships the foundation: a CloudKit adapter is next.
+store stays the source of truth, and there are no accounts or servers of your own. The CloudKit
+adapter ships with it.
 
 ```swift
 @_spi(SwiftLocalStorageSync) import SwiftLocalStorage
@@ -575,8 +575,26 @@ let storage = try LocalStorage(configuration: configuration)
   the *Syncing* article in the DocC catalog. `SyncLoopback` runs two-device scenarios in tests.
 - **`removeAll()` is a local reset.** Nothing is deleted on other devices.
 
-The API is a preview behind `@_spi(SwiftLocalStorageSync)`. It joins the 1.x stability promise
-once the CloudKit adapter has proven it.
+**CloudKit adapter.** The `SwiftLocalStorageCloudKit` product syncs through the user's private
+iCloud with Apple's `CKSyncEngine`. Only apps that import it link CloudKit.
+
+```swift
+@_spi(SwiftLocalStorageSync) import SwiftLocalStorageCloudKit
+
+let cloud = CloudKitSyncAdapter(storage: storage, containerIdentifier: "iCloud.com.example.notes")
+await cloud.start()                    // resumes, creates its zone, follows local changes
+for await event in cloud.events { … }  // syncing, upToDate, failed, accountChanged
+```
+
+- All synced types share one record type (`SLSRecord`) in one private zone. Large payloads go
+  into a `CKAsset`.
+- Stale saves are merged through your resolver, a deleted zone is re-created and re-uploaded,
+  and an iCloud account switch keeps local data and uploads it to the new account.
+- The demo app has an "iCloud sync" switch; `Examples/SwiftLocalStorageDemo/ICLOUD-TESTING.md`
+  walks through setup and two-device scenarios.
+
+The API (foundation and adapter) is a preview behind `@_spi(SwiftLocalStorageSync)`. It joins the
+1.x stability promise once real-device testing of the CloudKit adapter is complete.
 
 ---
 

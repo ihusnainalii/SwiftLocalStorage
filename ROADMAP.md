@@ -23,7 +23,7 @@ or a server of their own.
 | Phase | Scope |
 |---|---|
 | 1. Sync foundation (**built, preview**) | Types opt in to sync; local changes are recorded in a change journal in the same transaction as the write; deletes leave tombstones; a small adapter API (pending changes, acknowledge, apply remote) with per-type conflict resolution (last writer wins by default, custom merges). The core stays dependency-free. |
-| 2. CloudKit adapter | A separate library product built on `CKSyncEngine`. |
+| 2. CloudKit adapter (**built, preview**) | The `SwiftLocalStorageCloudKit` library product on `CKSyncEngine`: private database, one zone, conflicts through the resolver, account and zone resets handled. Waiting on real-device validation. |
 | 3. File-based adapters | A local or iCloud Drive folder first; Dropbox and Google Drive as separate packages. |
 
 Cached (expiring) records and key-value entries stay device-local. Phase 1 ships as a preview

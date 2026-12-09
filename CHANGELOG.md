@@ -15,6 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `CloudKitSyncAdapter` (preview): owns a `CKSyncEngine` on the private database, resumes from saved state, follows the journal, handles zone deletion and account changes, and reports `CloudKitSyncEvent`s; `start()`, `stop()`, `syncNow()`. Builds for iOS, macOS, tvOS, watchOS and visionOS.
 - Demo app: an "iCloud sync (preview)" section in Settings (switch, status, Sync now) syncing notes through `CloudKitSyncAdapter`; disabled until a container is configured (`SLS_CLOUDKIT_CONTAINER`), with `ICLOUD-TESTING.md` covering setup and ten two-device scenarios; 4 new demo tests (25 in total).
 
+### Fixed
+- Coverage script measures every test bundle (each test target now builds its own), so the CloudKit adapter is counted; adapter tests for the idle adapter and account-change mapping.
+
+### Changed
+- README, DocC *Syncing*, ROADMAP and the demo README document the CloudKit adapter.
+
 ## [1.2.0] - 2026-12-08
 
 An opt-in sync foundation (preview) and a searchable demo. The stable 1.x API is unchanged.
