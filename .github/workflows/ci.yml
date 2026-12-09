@@ -98,6 +98,12 @@ jobs:
           -scheme SwiftLocalStorage
           -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation
+      - name: xcodebuild (CloudKit adapter)
+        run: >
+          xcodebuild build
+          -scheme SwiftLocalStorageCloudKit
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation
       - name: xcodebuild (SwiftLocalStorageDemo)
         run: |
           xcodebuild -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj \
@@ -114,9 +120,16 @@ jobs:
         platform: [tvOS, watchOS, visionOS]
     steps:
       - uses: actions/checkout@v7
-      - run: >
+      - name: xcodebuild (library)
+        run: >
           xcodebuild build
           -scheme SwiftLocalStorage
+          -destination 'generic/platform=${{ matrix.platform }} Simulator'
+          -skipPackagePluginValidation
+      - name: xcodebuild (CloudKit adapter)
+        run: >
+          xcodebuild build
+          -scheme SwiftLocalStorageCloudKit
           -destination 'generic/platform=${{ matrix.platform }} Simulator'
           -skipPackagePluginValidation
 
