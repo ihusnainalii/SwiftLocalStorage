@@ -29,9 +29,9 @@ for OBJECT in "${OBJECTS[@]:1}"; do EXTRA+=(-object "$OBJECT"); done
 # Only measure the shipping library, not tests or dependencies.
 IGNORE='(Tests|\.build|checkouts)'
 
-xcrun llvm-cov export -format=lcov -instr-profile "$PROFDATA" "$BIN" "${EXTRA[@]}" \
+xcrun llvm-cov export -format=lcov -instr-profile "$PROFDATA" "$BIN" ${EXTRA[@]+"${EXTRA[@]}"} \
   -ignore-filename-regex="$IGNORE" > "$OUT/coverage.lcov"
-xcrun llvm-cov report -instr-profile "$PROFDATA" "$BIN" "${EXTRA[@]}" \
+xcrun llvm-cov report -instr-profile "$PROFDATA" "$BIN" ${EXTRA[@]+"${EXTRA[@]}"} \
   -ignore-filename-regex="$IGNORE" > "$OUT/report.txt"
 
 PCT="$(awk '/^TOTAL/ {print $(NF-3)}' "$OUT/report.txt" | tr -d '%')"
