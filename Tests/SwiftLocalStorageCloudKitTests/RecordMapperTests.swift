@@ -2,7 +2,7 @@ import CloudKit
 import Foundation
 import Testing
 @_spi(SwiftLocalStorageTesting) @_spi(SwiftLocalStorageSync) import SwiftLocalStorage
-@testable import SwiftLocalStorageCloudKit
+@_spi(SwiftLocalStorageSync) @testable import SwiftLocalStorageCloudKit
 
 /// A synced type for adapter tests.
 struct CloudNote: Codable, Identifiable, Sendable, Equatable, LocalStorageSyncable {

@@ -551,6 +551,7 @@ struct SyncTests {
         #expect(try await phone.sync.state(named: "cloudkit") == nil)
         #expect(try await phone.count(SyncNote.self) == 2)
         // A new account starts clean: every local record is queued again.
-        #expect(try await phone.sync.enqueueExisting(SyncNote.self) == 2)
+        #expect(try await phone.sync.enqueueAllExisting() == 2)
+        #expect(try await phone.sync.enqueueExisting(SyncNote.self) == 0)
     }
 }

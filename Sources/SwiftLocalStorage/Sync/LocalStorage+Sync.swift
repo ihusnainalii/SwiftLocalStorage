@@ -111,6 +111,21 @@ public struct LocalStorageSync: Sendable {
         try await storage.perform("sync reset", level: .info) { try await engine.resetSync() }
     }
 
+    /// Queues every never-synced record of every registered type (see ``enqueueExisting(_:)``).
+    /// Returns how many.
+    @discardableResult
+    public func enqueueAllExisting() async throws -> Int {
+        let engine = storage.engine
+        var queued = 0
+        for typeName in storage.syncedTypes.keys.sorted() {
+            queued += try await storage.perform("sync enqueue \(typeName)", level: .info) {
+                try await engine.journalUnsynced(typeName: typeName)
+            }
+        }
+        if queued > 0 { storage.journalSignal.fire() }
+        return queued
+    }
+
     /// An adapter's saved state, such as a sync cursor.
     public func state(named name: String) async throws -> Data? {
         let engine = storage.engine
