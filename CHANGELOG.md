@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-09
+
+CI and licensing only; the library is unchanged from 1.3.0.
 
 ### Changed
 - CI is faster to schedule: the macOS work runs as 3 jobs instead of 10 (build and test, Apple platforms with DocC, demo), lint and format run on Linux, build output is cached, and documentation-only changes skip the macOS jobs while the required "CI passed" check still reports.
@@ -224,7 +227,8 @@ The API is now stable: every 1.x release stays source-compatible with this one.
 - GitHub Actions CI: build with warnings as errors and run tests on macOS.
 - README with installation, usage, key-value, repository, type naming and DTO evolution guidance.
 
-[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.1...v1.1.2
