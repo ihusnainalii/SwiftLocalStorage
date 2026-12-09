@@ -206,6 +206,12 @@ import Foundation
         return skipped
     }
 
+    func resetSync() async throws {
+        journalEntries.removeAll()
+        metadata.removeAll()
+        states.removeAll()
+    }
+
     func syncState(named name: String) async throws -> Data? {
         states[name]
     }

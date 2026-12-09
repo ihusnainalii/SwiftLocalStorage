@@ -513,4 +513,44 @@ struct SyncTests {
         #expect(try await phone.fetch(ArchivableNote.self, id: note.id) == nil)
         #expect(try await laptop.sync.pendingChanges().isEmpty)
     }
+
+    // MARK: - Adapter support
+
+    @Test("the journal stream fires for synced writes only", arguments: Engine.allCases)
+    func journalChangesStream(engine: Engine) async throws {
+        let storage = try device(engine)
+        var signals = storage.sync.journalChanges().makeAsyncIterator()
+
+        try await storage.save(User.make())  // unsynced
+        try await storage.save(SyncNote(id: UUID(), title: "Cached"), expiration: .hours(1))  // expiring
+        let note = SyncNote(id: UUID(), title: "Synced")
+        try await storage.save(note)
+        #expect(await signals.next() != nil)  // the first signal comes from the synced save
+
+        try await storage.sync.acknowledge(
+            try await storage.sync.pendingChanges().map {
+                SyncAcknowledgement(key: $0.key, revision: $0.revision, remoteTag: Data("1".utf8))
+            })
+        try await storage.delete(SyncNote.self, id: note.id)
+        #expect(await signals.next() != nil)  // the tombstone
+        #expect(try await storage.sync.pendingChanges().map(\.operation) == [.delete])
+    }
+
+    @Test("resetSyncState clears journal and state but keeps records", arguments: Engine.allCases)
+    func resetSyncState(engine: Engine) async throws {
+        let (server, phone) = (SyncLoopback(), try device(engine))
+        let note = SyncNote(id: UUID(), title: "Kept")
+        try await phone.save(note)
+        try await server.sync(phone)
+        try await phone.sync.setState(Data("cursor".utf8), named: "cloudkit")
+        try await phone.save(SyncNote(id: UUID(), title: "Pending"))
+
+        try await phone.sync.resetSyncState()
+
+        #expect(try await phone.sync.pendingChanges().isEmpty)
+        #expect(try await phone.sync.state(named: "cloudkit") == nil)
+        #expect(try await phone.count(SyncNote.self) == 2)
+        // A new account starts clean: every local record is queued again.
+        #expect(try await phone.sync.enqueueExisting(SyncNote.self) == 2)
+    }
 }

@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Design spec for the CloudKit adapter, sync Phase 2 (`docs/specs/2026-12-09-swiftlocalstorage-cloudkit-adapter-design.md`).
+- Sync preview: `storage.sync.journalChanges()` (an `AsyncStream` that fires when the journal changes, so adapters know there is work) and `storage.sync.resetSyncState()` (clears journal, metadata and adapter state while keeping records).
 
 ## [1.2.0] - 2026-12-08
 
