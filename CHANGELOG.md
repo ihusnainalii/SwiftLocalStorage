@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+
+### Changed
+- CI is faster to schedule: the macOS work runs as 3 jobs instead of 10 (build and test, Apple platforms with DocC, demo), lint and format run on Linux, build output is cached, and documentation-only changes skip the macOS jobs while the required "CI passed" check still reports.
+
 ## [1.3.0] - 2026-12-09
 
 The CloudKit sync adapter (preview) and an optional iCloud sync switch in the demo. The stable 1.x API is unchanged.
