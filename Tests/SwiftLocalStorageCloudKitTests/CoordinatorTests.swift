@@ -274,4 +274,20 @@ struct CoordinatorTests {
         await coordinator.journalChanged()
         #expect(await driver.saves.isEmpty)
     }
+
+    @Test("a deleted zone starts over and re-uploads every local record")
+    func zoneDeleted() async throws {
+        let storage = cloudDevice()
+        try await storage.save([CloudNote(id: "a", title: "A"), CloudNote(id: "b", title: "B")])
+        let (coordinator, driver) = await coordinator(storage)
+        await sendAll(coordinator)
+        await coordinator.handleStateUpdate(Data("state".utf8))
+
+        await coordinator.handleZoneDeleted()
+
+        #expect(try await coordinator.savedEngineState() == nil)
+        #expect(try await storage.sync.pendingChanges().count == 2)
+        #expect(await driver.zoneSaves == 1)
+        #expect(Set(await driver.saves.map(\.recordName)) == ["e|CloudNote|a", "e|CloudNote|b"])
+    }
 }

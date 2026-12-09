@@ -190,6 +190,18 @@ actor CloudKitSyncCoordinator {
         if change != .signedOut { await seedPending() }
     }
 
+    /// The zone was deleted or purged (for example from iCloud settings): start over against a
+    /// fresh zone, uploading every local record again.
+    func handleZoneDeleted() async {
+        inFlight.removeAll()
+        await report {
+            try await storage.sync.resetSyncState()
+            hashedKeys = [:]
+            try await storage.sync.enqueueAllExisting()
+        }
+        await seedPending()
+    }
+
     // MARK: - Keys
 
     private func recordID(forKey key: String) async throws -> CKRecord.ID {
