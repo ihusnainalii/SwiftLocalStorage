@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License" /></a>
 </p>
 
-- **Version:** 1.2.0 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
+- **Version:** 1.3.0 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
 - **Docs:** DocC catalog in [`Sources/SwiftLocalStorage/SwiftLocalStorage.docc`](Sources/SwiftLocalStorage/SwiftLocalStorage.docc) (a static archive is attached to each release)
 - **Swift:** 6.0 (`swift-tools-version:6.0`, Swift 6 language mode)
 - **Platforms:** iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, visionOS 1+
@@ -148,7 +148,7 @@ Apple-only.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.2.0"),
+    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.3.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: ["SwiftLocalStorage"]),
@@ -159,7 +159,7 @@ targets: [
 
 **File ▸ Add Package Dependencies…**, paste
 `https://github.com/ihusnainalii/SwiftLocalStorage.git`, choose **Up to Next Major Version** from
-`1.2.0`, and add the `SwiftLocalStorage` library to your target.
+`1.3.0`, and add the `SwiftLocalStorage` library to your target.
 
 ---
 
@@ -1163,6 +1163,7 @@ Stored data carries over across every release. Only these releases need code cha
 
 | From → to | What to change |
 |---|---|
+| 1.2 → 1.3 | Nothing required. To sync through iCloud, add the `SwiftLocalStorageCloudKit` product (preview). |
 | 1.1 → 1.2 | Nothing required. Stores upgrade to schema V4 automatically (three empty sync tables). Sync is opt-in and a preview. |
 | 1.0 → 1.1 | Nothing required. Two different `equals` on one index now match nothing instead of failing a precondition. |
 | 0.6 → 1.0 | Nothing required. 1.0 freezes the 0.6 API; batch saves are faster. |

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+The CloudKit sync adapter (preview) and an optional iCloud sync switch in the demo. The stable 1.x API is unchanged.
 
 ### Added
 - Design spec for the CloudKit adapter, sync Phase 2 (`docs/specs/2026-12-09-swiftlocalstorage-cloudkit-adapter-design.md`).
@@ -213,7 +216,8 @@ The API is now stable: every 1.x release stays source-compatible with this one.
 - GitHub Actions CI: build with warnings as errors and run tests on macOS.
 - README with installation, usage, key-value, repository, type naming and DTO evolution guidance.
 
-[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.0...v1.1.1
