@@ -3,6 +3,7 @@ import SwiftUI
 /// Preferences stored as one key-value entry, plus launch bookkeeping stored as primitives.
 struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
+    @Bindable var cloud: CloudSyncViewModel
 
     var body: some View {
         NavigationStack {
@@ -27,6 +28,23 @@ struct SettingsView: View {
                 } footer: {
                     Text("Applies to the next catalog fetch from the network. Sorting applies on the next Load.")
                 }
+
+                Section {
+                    Toggle(
+                        "Sync notes with iCloud",
+                        isOn: Binding(get: { cloud.isEnabled }, set: { on in Task { await cloud.setEnabled(on) } })
+                    )
+                    .disabled(!cloud.isConfigured)
+                    LabeledContent("Status", value: cloud.statusText)
+                    if cloud.isEnabled {
+                        Button("Sync now") { Task { await cloud.syncNow() } }
+                    }
+                } header: {
+                    Text("iCloud sync (preview)")
+                } footer: {
+                    Text("Notes sync through your private iCloud with CloudKitSyncAdapter. The catalog cache stays on this device.")
+                }
+                .errorAlert($cloud.errorMessage)
 
                 Section("Launches") {
                     LabeledContent("Launch count", value: "\(viewModel.launch?.count ?? 0)")
@@ -58,5 +76,5 @@ extension AppSettings.CacheLifetime {
 
 #Preview {
     let container = AppContainer.preview()
-    SettingsView(viewModel: container.settings).task { await container.settings.load() }
+    SettingsView(viewModel: container.settings, cloud: container.cloud).task { await container.settings.load() }
 }

@@ -22,10 +22,16 @@ targets:
       - SwiftLocalStorageDemo
     dependencies:
       - package: SwiftLocalStorage
+        product: SwiftLocalStorage
+      - package: SwiftLocalStorage
+        product: SwiftLocalStorageCloudKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ihusnainalii.SwiftLocalStorageDemo
         GENERATE_INFOPLIST_FILE: YES
+        # iCloud sync: set your container (and add the iCloud capability), see ICLOUD-TESTING.md.
+        INFOPLIST_FILE: SwiftLocalStorageDemo/Info.plist
+        SLS_CLOUDKIT_CONTAINER: ""
         INFOPLIST_KEY_CFBundleDisplayName: LocalStorage Demo
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

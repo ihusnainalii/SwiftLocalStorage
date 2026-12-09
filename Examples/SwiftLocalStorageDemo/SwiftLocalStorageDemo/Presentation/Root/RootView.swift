@@ -9,7 +9,7 @@ struct RootView: View {
                 .tabItem { Label("Catalog", systemImage: "bag") }
             NotesView(viewModel: container.notes)
                 .tabItem { Label("Notes", systemImage: "note.text") }
-            SettingsView(viewModel: container.settings)
+            SettingsView(viewModel: container.settings, cloud: container.cloud)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
             InspectorView(viewModel: container.inspector)
                 .tabItem { Label("Inspector", systemImage: "cylinder.split.1x2") }

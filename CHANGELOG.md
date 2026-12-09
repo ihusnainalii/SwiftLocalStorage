@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `SwiftLocalStorageCloudKit` library product (preview): `CloudKitRecordMapper` maps synced records to a single `SLSRecord` type in a private custom zone (payload or `CKAsset` above 700 KB, hashed record names for keys over 255 bytes, system fields as the remote tag).
 - CloudKit adapter core (preview): `CloudKitSyncCoordinator` turns `CKSyncEngine` callbacks into `storage.sync` calls (batches from the journal, acknowledgements, stale saves merged through the resolver, missing zones re-created, server-deleted records created again, account changes reset sync state and re-queue local data), behind a `SyncEngineDriver` seam; `CloudKitSyncEvent`; core `storage.sync.enqueueAllExisting()`.
 - `CloudKitSyncAdapter` (preview): owns a `CKSyncEngine` on the private database, resumes from saved state, follows the journal, handles zone deletion and account changes, and reports `CloudKitSyncEvent`s; `start()`, `stop()`, `syncNow()`. Builds for iOS, macOS, tvOS, watchOS and visionOS.
+- Demo app: an "iCloud sync (preview)" section in Settings (switch, status, Sync now) syncing notes through `CloudKitSyncAdapter`; disabled until a container is configured (`SLS_CLOUDKIT_CONTAINER`), with `ICLOUD-TESTING.md` covering setup and ten two-device scenarios; 4 new demo tests (25 in total).
 
 ## [1.2.0] - 2026-12-08
 

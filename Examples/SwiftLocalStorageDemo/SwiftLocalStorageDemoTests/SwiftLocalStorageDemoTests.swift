@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @_spi(SwiftLocalStorageTesting) import SwiftLocalStorage
+@_spi(SwiftLocalStorageSync) import SwiftLocalStorageCloudKit
 @testable import SwiftLocalStorageDemo
 
 /// A controllable wall clock, so cache expiry is tested without waiting.
@@ -397,5 +398,88 @@ struct SettingsTests {
 
         await viewModel.deleteAll()
         #expect(viewModel.stats == StorageStats(liveProducts: 0, notes: 0))
+    }
+}
+
+/// A sync service that records calls and lets a test push status updates.
+final class FakeCloudSync: CloudSyncService, @unchecked Sendable {
+    let isConfigured: Bool
+    private let lock = NSLock()
+    private var enabled: Bool
+    private(set) var setCalls: [Bool] = []
+    private(set) var syncNowCalls = 0
+    let (stream, continuation) = AsyncStream.makeStream(of: CloudSyncStatus.self)
+
+    init(isConfigured: Bool = true, enabled: Bool = false) {
+        self.isConfigured = isConfigured
+        self.enabled = enabled
+    }
+
+    func isEnabled() async -> Bool { lock.withLock { enabled } }
+    func setEnabled(_ enabled: Bool) async { lock.withLock { self.enabled = enabled; setCalls.append(enabled) } }
+    func syncNow() async throws { lock.withLock { syncNowCalls += 1 } }
+    func statusUpdates() -> AsyncStream<CloudSyncStatus> { stream }
+}
+
+@MainActor
+@Suite("iCloud sync (settings)")
+struct CloudSyncTests {
+
+    @Test("a build without a container keeps sync off and explains why")
+    func notConfigured() async {
+        let service = FakeCloudSync(isConfigured: false)
+        let viewModel = CloudSyncViewModel(service: service)
+        await viewModel.load()
+        await viewModel.setEnabled(true)
+
+        #expect(!viewModel.isConfigured)
+        #expect(!viewModel.isEnabled)
+        #expect(service.setCalls.isEmpty)
+        #expect(viewModel.statusText.contains("Not configured"))
+    }
+
+    @Test("the toggle starts and stops sync, and the choice is restored at launch")
+    func toggle() async {
+        let service = FakeCloudSync(enabled: true)
+        let viewModel = CloudSyncViewModel(service: service)
+        await viewModel.load()
+        #expect(viewModel.isEnabled)
+        #expect(service.setCalls == [true])
+
+        await viewModel.setEnabled(false)
+        #expect(!viewModel.isEnabled)
+        #expect(viewModel.statusText == "Off")
+        #expect(service.setCalls == [true, false])
+    }
+
+    @Test("status updates and Sync now reach the screen")
+    func status() async throws {
+        let service = FakeCloudSync()
+        let viewModel = CloudSyncViewModel(service: service)
+        await viewModel.load()
+        await viewModel.setEnabled(true)
+
+        service.continuation.yield(.syncing)
+        try await eventually { viewModel.statusText == "Syncing…" }
+        service.continuation.yield(.upToDate)
+        try await eventually { viewModel.statusText == "Up to date" }
+        service.continuation.yield(.failed("offline"))
+        try await eventually { viewModel.statusText == "Failed: offline" }
+
+        await viewModel.syncNow()
+        #expect(service.syncNowCalls == 1)
+    }
+
+    @Test("the real service without a container never touches CloudKit")
+    func unconfiguredService() async throws {
+        let harness = try Harness()
+        let service = CloudKitSyncService(storage: harness.storage, containerIdentifier: "")
+        #expect(!service.isConfigured)
+        await service.setEnabled(true)
+        #expect(await service.isEnabled() == false)
+        try await service.syncNow()
+        var updates = service.statusUpdates().makeAsyncIterator()
+        #expect(await updates.next() == nil)
+        #expect(CloudKitSyncService.status(for: .upToDate) == .upToDate)
     }
 }
