@@ -12,10 +12,22 @@ let package = Package(
     ],
     products: [
         .library(name: "SwiftLocalStorage", targets: ["SwiftLocalStorage"]),
+        // Optional CloudKit sync adapter (preview). Apps that don't import it never link CloudKit.
+        .library(name: "SwiftLocalStorageCloudKit", targets: ["SwiftLocalStorageCloudKit"]),
     ],
     targets: [
         .target(
             name: "SwiftLocalStorage",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "SwiftLocalStorageCloudKit",
+            dependencies: ["SwiftLocalStorage"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "SwiftLocalStorageCloudKitTests",
+            dependencies: ["SwiftLocalStorageCloudKit", "SwiftLocalStorage"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // Not a product: `swift run -c release SwiftLocalStorageBenchmarks`.
