@@ -152,6 +152,9 @@ protocol StorageEngine: Sendable {
     /// Applies `batch` in one transaction; returns the keys skipped because their journal changed.
     func applyRemote(_ batch: RemoteApplyBatch, now: Date) async throws -> Set<String>
 
+    /// Clears the journal, sync metadata and adapter state; records are kept.
+    func resetSync() async throws
+
     /// An adapter's opaque state.
     func syncState(named name: String) async throws -> Data?
 
@@ -177,6 +180,7 @@ extension StorageEngine {
     func journalUnsynced(typeName: String) async throws -> Int { throw SyncNotSupported() }
     func acknowledge(_ acks: [SyncAcknowledgement]) async throws { throw SyncNotSupported() }
     func applyRemote(_ batch: RemoteApplyBatch, now: Date) async throws -> Set<String> { throw SyncNotSupported() }
+    func resetSync() async throws { throw SyncNotSupported() }
     func syncState(named name: String) async throws -> Data? { throw SyncNotSupported() }
     func setSyncState(_ data: Data?, named name: String) async throws { throw SyncNotSupported() }
 }

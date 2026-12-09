@@ -38,6 +38,15 @@ struct Note: Codable, Identifiable, Sendable, Hashable {
     }
 }
 
+/// Where iCloud sync stands, as the Settings screen shows it.
+enum CloudSyncStatus: Sendable, Equatable {
+    case off
+    case syncing
+    case upToDate
+    case failed(String)
+    case accountChanged(String)
+}
+
 /// What the Notes list shows: titles starting with `titlePrefix` (any case), at the chosen priorities.
 struct NoteFilter: Sendable, Equatable, Hashable {
     var titlePrefix = ""

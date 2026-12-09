@@ -117,6 +117,15 @@ extension SwiftDataEngine {
         }
     }
 
+    func resetSync() async throws {
+        try transaction {
+            try modelContext.delete(model: SyncJournalEntry.self)
+            try modelContext.delete(model: SyncRecordMetadata.self)
+            try modelContext.delete(model: SyncStateEntry.self)
+        }
+        lastRevision = nil
+    }
+
     func syncState(named name: String) async throws -> Data? {
         try stateRow(named: name)?.data
     }

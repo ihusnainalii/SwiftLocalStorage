@@ -18,14 +18,17 @@
 		82432FB62F53F00EC26BDB00 /* CatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7038A03A428D6ABBDB0AAD9C /* CatalogView.swift */; };
 		86B7FCE1F4D7A71E595D4432 /* NotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32069776BF24C9FA32E958C1 /* NotesView.swift */; };
 		91EF039166F1718FA662C771 /* CatalogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F92AF73EDC4820B1CEAC88CB /* CatalogViewModel.swift */; };
+		921BDD6B2960B1B67B3C4251 /* SwiftLocalStorageCloudKit in Frameworks */ = {isa = PBXBuildFile; productRef = 982F390A6BE7DC7C5BF1CAB4 /* SwiftLocalStorageCloudKit */; };
 		990FE2D799EDEABDC4D66BD3 /* NotesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1211E9BE623B87A0C78150AC /* NotesViewModel.swift */; };
 		9D214942BFD5EE84A750FFA8 /* SwiftLocalStorageDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FD3C07012ECB3A021C1BFD3 /* SwiftLocalStorageDemoApp.swift */; };
+		A58FA2B4CC7E0D37698A9E65 /* CloudSyncViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90183C93175E77F1F6C233E7 /* CloudSyncViewModel.swift */; };
 		B1C259AC7FF72BEFC021DA44 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51A70CCF2CC1667517DA922 /* SettingsView.swift */; };
 		BADBCD32F22B2CDE426CA492 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A2F9CFB8085DC9BFF0C1B8F /* RootView.swift */; };
 		C2C6753A97DBC5991E4A6F3F /* InspectorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20080AEFEC5303CA3D61DE2F /* InspectorViewModel.swift */; };
 		C72A1D2B31BE13E8DF21FD05 /* LocalStorageRepositories.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBA3A0EAEC0FFC81EBF21F9B /* LocalStorageRepositories.swift */; };
 		D326CE4F97FE59680F6796EA /* UseCases.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D412A0CAB90698B4978638 /* UseCases.swift */; };
 		E016B02058DF0A1C93DD8B57 /* SwiftLocalStorageDemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 973FD0AC7CAD1D842DCDB6B7 /* SwiftLocalStorageDemoTests.swift */; };
+		E2F910007A888AD25A75E47A /* CloudKitSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E741E6A8CF1B93748F3773 /* CloudKitSyncService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,15 +50,18 @@
 		20080AEFEC5303CA3D61DE2F /* InspectorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorViewModel.swift; sourceTree = "<group>"; };
 		2AACBB340593C945BDD03755 /* ProductAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductAPI.swift; sourceTree = "<group>"; };
 		32069776BF24C9FA32E958C1 /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
+		33AFE957D6E474F8C8E5E841 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4F4E82ED2E608ACC63375CCC /* StorageLogFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageLogFeed.swift; sourceTree = "<group>"; };
 		6FD3C07012ECB3A021C1BFD3 /* SwiftLocalStorageDemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftLocalStorageDemoApp.swift; sourceTree = "<group>"; };
 		7038A03A428D6ABBDB0AAD9C /* CatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogView.swift; sourceTree = "<group>"; };
 		8088E0307BB2EB330E72890A /* SwiftLocalStorageDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SwiftLocalStorageDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		90183C93175E77F1F6C233E7 /* CloudSyncViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncViewModel.swift; sourceTree = "<group>"; };
 		9115746629B7B0D47DAC507E /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
 		973FD0AC7CAD1D842DCDB6B7 /* SwiftLocalStorageDemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftLocalStorageDemoTests.swift; sourceTree = "<group>"; };
 		AE9A1C5716D3B567C1F26005 /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
 		B51A70CCF2CC1667517DA922 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B9D412A0CAB90698B4978638 /* UseCases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseCases.swift; sourceTree = "<group>"; };
+		D8E741E6A8CF1B93748F3773 /* CloudKitSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncService.swift; sourceTree = "<group>"; };
 		EB2F2A7CCC8FB018CD7BF5E0 /* SwiftLocalStorageDemoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SwiftLocalStorageDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F92AF73EDC4820B1CEAC88CB /* CatalogViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogViewModel.swift; sourceTree = "<group>"; };
 		FBA3A0EAEC0FFC81EBF21F9B /* LocalStorageRepositories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStorageRepositories.swift; sourceTree = "<group>"; };
@@ -68,6 +74,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				67FD7D2D3DA6F86DBCD60CBB /* SwiftLocalStorage in Frameworks */,
+				921BDD6B2960B1B67B3C4251 /* SwiftLocalStorageCloudKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -86,6 +93,7 @@
 		1DE846748C699CE4DBA69265 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				90183C93175E77F1F6C233E7 /* CloudSyncViewModel.swift */,
 				B51A70CCF2CC1667517DA922 /* SettingsView.swift */,
 				1256CE90C383DDBFE7284008 /* SettingsViewModel.swift */,
 			);
@@ -142,6 +150,14 @@
 				4F4E82ED2E608ACC63375CCC /* StorageLogFeed.swift */,
 			);
 			path = Logging;
+			sourceTree = "<group>";
+		};
+		99C9B8772D39A332407A7AFA /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				D8E741E6A8CF1B93748F3773 /* CloudKitSyncService.swift */,
+			);
+			path = Sync;
 			sourceTree = "<group>";
 		};
 		AD45F63C403279885C3CC75D /* App */ = {
@@ -205,6 +221,7 @@
 				7B4BAB8A4838D239F3B40217 /* Logging */,
 				FE54ACD68FB15BAFBE82BC8B /* Remote */,
 				B98AB378EC7848170870A854 /* Repositories */,
+				99C9B8772D39A332407A7AFA /* Sync */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -237,6 +254,7 @@
 		F2376B122F12DD67B047A0B2 /* SwiftLocalStorageDemo */ = {
 			isa = PBXGroup;
 			children = (
+				33AFE957D6E474F8C8E5E841 /* Info.plist */,
 				AD45F63C403279885C3CC75D /* App */,
 				CD1A73BFF0BB6B20AB993FE5 /* Data */,
 				BE2F504DBB3D3867AFD02E36 /* Domain */,
@@ -270,6 +288,7 @@
 			name = SwiftLocalStorageDemo;
 			packageProductDependencies = (
 				55D60012ECC9D52B0D16F198 /* SwiftLocalStorage */,
+				982F390A6BE7DC7C5BF1CAB4 /* SwiftLocalStorageCloudKit */,
 			);
 			productName = SwiftLocalStorageDemo;
 			productReference = 8088E0307BB2EB330E72890A /* SwiftLocalStorageDemo.app */;
@@ -338,6 +357,8 @@
 				6A1140323BCC1242AD4B2E48 /* AppContainer.swift in Sources */,
 				82432FB62F53F00EC26BDB00 /* CatalogView.swift in Sources */,
 				91EF039166F1718FA662C771 /* CatalogViewModel.swift in Sources */,
+				E2F910007A888AD25A75E47A /* CloudKitSyncService.swift in Sources */,
+				A58FA2B4CC7E0D37698A9E65 /* CloudSyncViewModel.swift in Sources */,
 				2669EBCEAAA4DD4117D899E4 /* Entities.swift in Sources */,
 				5383F75F58CAE91A1076B278 /* InspectorView.swift in Sources */,
 				C2C6753A97DBC5991E4A6F3F /* InspectorViewModel.swift in Sources */,
@@ -382,6 +403,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwiftLocalStorageDemo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "LocalStorage Demo";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -392,6 +414,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ihusnainalii.SwiftLocalStorageDemo;
 				SDKROOT = iphoneos;
+				SLS_CLOUDKIT_CONTAINER = "";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -404,6 +427,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SwiftLocalStorageDemo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "LocalStorage Demo";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -414,6 +438,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.ihusnainalii.SwiftLocalStorageDemo;
 				SDKROOT = iphoneos;
+				SLS_CLOUDKIT_CONTAINER = "";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -620,6 +645,10 @@
 		55D60012ECC9D52B0D16F198 /* SwiftLocalStorage */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SwiftLocalStorage;
+		};
+		982F390A6BE7DC7C5BF1CAB4 /* SwiftLocalStorageCloudKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SwiftLocalStorageCloudKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -17,15 +17,21 @@ swift test --enable-code-coverage
 
 BIN_PATH="$(swift build --show-bin-path)"
 PROFDATA="$(find "$BIN_PATH/codecov" -name 'default.profdata' | head -1)"
-XCTEST="$(find "$BIN_PATH" -name '*.xctest' | head -1)"
-BIN="$XCTEST/Contents/MacOS/$(basename "$XCTEST" .xctest)"
+# Every test bundle (one per test target): the first is the main binary, the rest are -object.
+OBJECTS=()
+while IFS= read -r XCTEST; do
+  OBJECTS+=("$XCTEST/Contents/MacOS/$(basename "$XCTEST" .xctest)")
+done < <(find "$BIN_PATH" -maxdepth 1 -name '*.xctest' | sort)
+BIN="${OBJECTS[0]}"
+EXTRA=()
+for OBJECT in "${OBJECTS[@]:1}"; do EXTRA+=(-object "$OBJECT"); done
 
 # Only measure the shipping library, not tests or dependencies.
 IGNORE='(Tests|\.build|checkouts)'
 
-xcrun llvm-cov export -format=lcov -instr-profile "$PROFDATA" "$BIN" \
+xcrun llvm-cov export -format=lcov -instr-profile "$PROFDATA" "$BIN" "${EXTRA[@]}" \
   -ignore-filename-regex="$IGNORE" > "$OUT/coverage.lcov"
-xcrun llvm-cov report -instr-profile "$PROFDATA" "$BIN" \
+xcrun llvm-cov report -instr-profile "$PROFDATA" "$BIN" "${EXTRA[@]}" \
   -ignore-filename-regex="$IGNORE" > "$OUT/report.txt"
 
 PCT="$(awk '/^TOTAL/ {print $(NF-3)}' "$OUT/report.txt" | tr -d '%')"

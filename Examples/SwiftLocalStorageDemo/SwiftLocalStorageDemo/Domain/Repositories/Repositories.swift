@@ -34,3 +34,14 @@ protocol MaintenanceRepository: Sendable {
     /// Every change to products and notes as it happens.
     func activity() -> AsyncStream<StorageActivity>
 }
+
+/// Optional iCloud sync of user data (notes). Cached data never syncs.
+protocol CloudSyncService: Sendable {
+    /// Whether the app was built with an iCloud container (see ICLOUD-TESTING.md).
+    var isConfigured: Bool { get }
+    func isEnabled() async -> Bool
+    func setEnabled(_ enabled: Bool) async
+    func syncNow() async throws
+    /// Status changes while sync runs.
+    func statusUpdates() -> AsyncStream<CloudSyncStatus>
+}

@@ -85,9 +85,45 @@ public struct LocalStorageSync: Sendable {
         let typeName = StorageKey.typeName(of: type)
         precondition(storage.isSynced(typeName), "\(typeName) is not in LocalStorageConfiguration.syncedTypes")
         let engine = storage.engine
-        return try await storage.perform("sync enqueue \(typeName)", level: .info) {
+        let queued = try await storage.perform("sync enqueue \(typeName)", level: .info) {
             try await engine.journalUnsynced(typeName: typeName)
         }
+        if queued > 0 { storage.journalSignal.fire() }
+        return queued
+    }
+
+    /// Fires after every write that changes the journal (a synced save or delete, a merged
+    /// conflict, a queued backlog), so an adapter knows there is work to send. Ends when the
+    /// consuming task is cancelled.
+    public func journalChanges() -> AsyncStream<Void> {
+        let signal = storage.journalSignal
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let token = signal.subscribe { continuation.yield() }
+            continuation.onTermination = { _ in signal.unsubscribe(token) }
+        }
+    }
+
+    /// Clears the journal, sync metadata and adapter state while keeping every record, for a
+    /// fresh start (for example after the user switches iCloud accounts). Follow it with
+    /// ``enqueueExisting(_:)`` for each synced type to upload the local records again.
+    public func resetSyncState() async throws {
+        let engine = storage.engine
+        try await storage.perform("sync reset", level: .info) { try await engine.resetSync() }
+    }
+
+    /// Queues every never-synced record of every registered type (see ``enqueueExisting(_:)``).
+    /// Returns how many.
+    @discardableResult
+    public func enqueueAllExisting() async throws -> Int {
+        let engine = storage.engine
+        var queued = 0
+        for typeName in storage.syncedTypes.keys.sorted() {
+            queued += try await storage.perform("sync enqueue \(typeName)", level: .info) {
+                try await engine.journalUnsynced(typeName: typeName)
+            }
+        }
+        if queued > 0 { storage.journalSignal.fire() }
+        return queued
     }
 
     /// An adapter's saved state, such as a sync cursor.
@@ -142,6 +178,9 @@ public struct LocalStorageSync: Sendable {
         let now = storage.now()
         let skipped = try await storage.perform("sync apply ×\(changes.count)", level: .info) {
             try await engine.applyRemote(batch, now: now)
+        }
+        if batch.writes.contains(where: \.journal) || batch.deletions.contains(where: \.journal) {
+            storage.journalSignal.fire()
         }
         for write in batch.writes where !skipped.contains(write.key) {
             storage.indexedSignatures.wrote(write.typeName, write.index?.signature)
@@ -290,4 +329,24 @@ private struct ApplyPlan {
 /// Local writes kept racing an apply; the adapter can simply retry later.
 struct SyncApplyContention: Error {
     let keys: [String]
+}
+
+/// Notifies journal observers; handlers run outside the lock.
+final class JournalSignal: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handlers: [UUID: @Sendable () -> Void] = [:]
+
+    func subscribe(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let token = UUID()
+        lock.withLock { handlers[token] = handler }
+        return token
+    }
+
+    func unsubscribe(_ token: UUID) {
+        _ = lock.withLock { handlers.removeValue(forKey: token) }
+    }
+
+    func fire() {
+        lock.withLock { Array(handlers.values) }.forEach { $0() }
+    }
 }

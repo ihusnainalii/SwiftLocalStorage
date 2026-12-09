@@ -75,5 +75,18 @@ try await storage.sync.setState(cursor, named: "my-adapter")   // after apply re
 - **Echoes:** remote changes that repeat the version this device already synced are skipped.
 - **Newer payloads:** a payload from a newer app version is stored untouched, never dropped.
 
+## Use the CloudKit adapter
+
+The `SwiftLocalStorageCloudKit` product implements this API on Apple's `CKSyncEngine`, syncing
+through the user's private iCloud database:
+
+```swift
+let cloud = CloudKitSyncAdapter(storage: storage, containerIdentifier: "iCloud.com.example.notes")
+await cloud.start()
+```
+
+The app needs the iCloud capability (CloudKit) with that container, and Background Modes with
+remote notifications.
+
 For tests, `SyncLoopback` (behind `@_spi(SwiftLocalStorageTesting)`) is an in-process backend
 that rejects stale pushes the way CloudKit does. Use it to run two-device scenarios.

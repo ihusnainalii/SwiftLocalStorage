@@ -74,6 +74,13 @@ clock, so cache expiry is tested deterministically without waiting:
 - settings round-trip through key-value storage, launch counting
 - `removeExpired()` and delete-all via the Inspector view model
 
+## iCloud sync (optional)
+
+Settings has an **iCloud sync** switch: notes sync through your private iCloud with
+`CloudKitSyncAdapter`, and the catalog cache stays local. It is disabled until you set your
+team, the iCloud capability and the `SLS_CLOUDKIT_CONTAINER` build setting. See
+[ICLOUD-TESTING.md](ICLOUD-TESTING.md) for setup and a two-device checklist.
+
 ## Troubleshooting
 
 If Xcode reports a missing package, use **File ▸ Packages ▸ Reset Package Caches**.

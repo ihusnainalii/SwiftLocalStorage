@@ -24,6 +24,8 @@ public final class LocalStorage: Sendable {
     let migrations: [String: [Int: StorageMigration]]
     /// Types whose stored index values this instance has verified against a declaration.
     let indexedSignatures = IndexedSignatures()
+    /// Fires after every write that changes the sync journal.
+    let journalSignal = JournalSignal()
     /// `typeName → type` for every type registered in ``LocalStorageConfiguration/syncedTypes``.
     let syncedTypes: [String: any LocalStorageSyncable.Type]
 
@@ -96,6 +98,7 @@ public final class LocalStorage: Sendable {
             try await engine.upsert(writes, now: timestamp)
         }
         if let first = writes.first { indexedSignatures.wrote(typeName, first.index?.signature) }
+        if writes.contains(where: \.journal) { journalSignal.fire() }
         // A key inserted by this batch is `.inserted` the first time it appears, `.updated` after.
         let changes = zip(values, writes).map { value, write -> RawChange in
             newKeys.remove(write.key) != nil ? .inserted(value) : .updated(value)
@@ -231,6 +234,7 @@ public final class LocalStorage: Sendable {
         try await perform(keys.count == 1 ? "delete \(keys[0])" : "delete ×\(keys.count)", level: .info) {
             try await engine.delete(keys: keys, journal: isSynced(typeName))
         }
+        if isSynced(typeName) { journalSignal.fire() }
         hub.publish(deleted.map { .deleted($0) }, to: typeName)
     }
 
@@ -253,6 +257,7 @@ public final class LocalStorage: Sendable {
         try await perform("delete all \(typeName)", level: .info) {
             try await engine.deleteAll(kind: .entity, typeName: typeName, journal: isSynced(typeName))
         }
+        if isSynced(typeName) { journalSignal.fire() }
         hub.publish([.cleared], to: typeName)
     }
 

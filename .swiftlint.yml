@@ -3,6 +3,7 @@
 
 included:
   - Sources/SwiftLocalStorage
+  - Sources/SwiftLocalStorageCloudKit
   - Tests
 
 excluded:
