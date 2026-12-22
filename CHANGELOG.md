@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - ROADMAP lists 1.2.0 and 1.3.0 as shipped.
 
 ### Fixed
+- The "CI passed" check fails when a required job never ran. Jobs that GitHub abandoned for lack of a runner used to count as passing.
 - CI no longer caches build output. A runner image update left stale compiled modules in the cache and failed the demo build, and the cache saved no measurable time.
 
 ## [1.3.1] - 2026-12-09

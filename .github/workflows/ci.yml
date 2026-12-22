@@ -164,6 +164,7 @@ jobs:
     needs: [changes, lint, build-test, platforms, demo, newest-swift]
     if: always()
     steps:
-      - run: |
-          echo "Results: ${{ toJSON(needs.*.result) }}"
-          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]
+      # Allow-list, not deny-list: a job that never got a runner reports "abandoned".
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: echo "$RESULTS" | jq -e 'length > 0 and all(. == "success" or . == "skipped")'
