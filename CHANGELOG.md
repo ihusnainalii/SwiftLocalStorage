@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - ROADMAP lists 1.2.0 and 1.3.0 as shipped.
 
+### Fixed
+- CI no longer caches build output. A runner image update left stale compiled modules in the cache and failed the demo build, and the cache saved no measurable time.
+
 ## [1.3.1] - 2026-12-09
 
 CI and licensing only; the library is unchanged from 1.3.0.
