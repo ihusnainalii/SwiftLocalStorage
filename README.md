@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License" /></a>
 </p>
 
-- **Version:** 1.3.1 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
+- **Version:** 1.4.0 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
 - **Docs:** DocC catalog in [`Sources/SwiftLocalStorage/SwiftLocalStorage.docc`](Sources/SwiftLocalStorage/SwiftLocalStorage.docc) (a static archive is attached to each release)
 - **Swift:** 6.0 (`swift-tools-version:6.0`, Swift 6 language mode)
 - **Platforms:** iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, visionOS 1+
@@ -112,7 +112,7 @@ natural fit for caching the DTOs that SwiftNetworkKit decodes.
 | **Repositories** | `storage.repository(User.self)`, a typed handle without the `T.self` noise |
 | **Queries** | Four sort orders, `limit` / `offset` pushed down to SwiftData, 1-based pages with totals, and closure filters on any DTO field |
 | **Indexed fields** | Declare up to three fields per type; `matching:` filters, `orderedBy:`, counts and pages on them run inside SwiftData |
-| **Observation** | Typed change feeds (`AsyncStream`), coalescing live queries for SwiftUI, and batched iteration of large types |
+| **Observation** | Typed change feeds (`AsyncStream`), coalescing live queries, `@StoredQuery` for SwiftUI views, and batched iteration of large types |
 | **Cache expiration** | `.seconds`, `.minutes`, `.hours`, `.days`, `.date`, `.never`; expired records read as absent and are purged lazily; `removeExpired()` |
 | **Metadata** | created/updated/expiry dates, payload size, stored DTO version and expiry state per record |
 | **Isolation** | Types sharing an ID never collide; entities and key-value entries live in separate namespaces |
@@ -148,7 +148,7 @@ Apple-only.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.3.1"),
+    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.4.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: ["SwiftLocalStorage"]),
@@ -159,7 +159,7 @@ targets: [
 
 **File ▸ Add Package Dependencies…**, paste
 `https://github.com/ihusnainalii/SwiftLocalStorage.git`, choose **Up to Next Major Version** from
-`1.3.1`, and add the `SwiftLocalStorage` library to your target.
+`1.4.0`, and add the `SwiftLocalStorage` library to your target.
 
 ---
 
@@ -207,7 +207,7 @@ Every call is `async`, and every call except the streaming ones `throws` a `Loca
 | Count / exists | `count(T.self)`, `count(T.self, matching:)`, `exists(T.self, id:)` | `count()`, `count(matching:)`, `exists(id:)` |
 | Delete | `delete(T.self, id:)`, `delete([values])`, `deleteAll(T.self)` | `delete(id:)`, `delete(_:)`, `deleteAll()` |
 | Metadata | `metadata(T.self, id:)` → `StorageMetadata?` | `metadata(id:)` |
-| Observe | `changes(of:)`, `updates(of:options:)`, `updates(of:matching:orderedBy:options:)`, `all(_:batchSize:)` | `changes()`, `updates(options:)`, `updates(matching:…)`, `all(batchSize:)` |
+| Observe | `changes(of:)`, `updates(of:options:)`, `updates(of:matching:orderedBy:options:)`, `all(_:batchSize:)`, `@StoredQuery` in SwiftUI | `changes()`, `updates(options:)`, `updates(matching:…)`, `all(batchSize:)` |
 | Key-value | `set(_:forKey:expiration:)`, `get(_:forKey:)`, `remove(forKey:)` | not available |
 | Maintenance | `removeExpired()`, `removeAll()`, `migrateAll(T.self)` | not available |
 
@@ -483,8 +483,29 @@ let page   = try await storage.page(User.self, matching: [.between("age", 18...3
 
 ## Observation and SwiftUI
 
-**Live query:** the current results, then the results again after every change to the type. This is
-the simplest way to keep a SwiftUI list in sync:
+**In a view:** `@StoredQuery` keeps a list in sync with the store. Set the storage once near the
+root, then declare what each view shows:
+
+```swift
+ContentView().localStorage(storage)
+
+struct UsersView: View {
+    @StoredQuery(User.self, options: FetchOptions(sort: .newestFirst)) private var users
+
+    var body: some View {
+        List(users) { Text($0.name) }
+            .overlay { if $users.isLoading { ProgressView() } }
+    }
+}
+```
+
+Indexed types can filter and order in the store:
+`@StoredQuery(User.self, matching: [.equals("role", "admin")], orderedBy: .ascending("name"))`.
+`$users.error` holds a failure, and the last values stay on screen. When a view passes in new
+filters or options, the query restarts and the old values stay until the new ones arrive.
+
+**Live query as a stream:** the same results outside a view, or when you want to drive the state
+yourself:
 
 ```swift
 struct UsersView: View {
@@ -661,6 +682,24 @@ let storage = try LocalStorage(configuration: .init(
 // Tests and SwiftUI previews: nothing touches the file system.
 let preview = try LocalStorage(configuration: .inMemory)
 ```
+
+### Sharing a store with widgets and extensions
+
+By default SwiftData picks the location: the app group container if the app has the App Groups
+entitlement, otherwise Application Support. Set `location` to choose it yourself:
+
+```swift
+var configuration = LocalStorageConfiguration(name: "MyApp")
+configuration.location = .appGroup("group.com.example.myapp")   // or .directory(folderURL)
+let storage = try LocalStorage(configuration: configuration)
+```
+
+- **Let one process write**, normally the app, and let the others read. The store keeps its
+  insertion counter in memory, so two writing processes can hand out the same position.
+- **Change events don't cross processes.** Reload widgets with WidgetKit after a write.
+- **Changing the location opens a new, empty store.** Existing data isn't moved.
+- If the group has no container (usually a missing entitlement), opening throws
+  `containerInitializationFailed` with `StorageLocationError.appGroupUnavailable`.
 
 Open **one** `LocalStorage` per store name and share it. It is `Sendable`, so you can pass it
 anywhere, including across actors.
@@ -1072,7 +1111,7 @@ built with Clean Architecture + MVVM:
 | **Catalog** | cache-first loading with a live expiry countdown, paging, and a category filter and price sort on indexed fields |
 | **Notes** | a CRUD repository rendered from a live indexed query, with prefix search (`hasPrefix`) and a priority filter (`oneOf`) running in the store; `Note` is on version 2 with a migration |
 | **Settings** | key-value storage for preferences and launch bookkeeping |
-| **Inspector** | a live change feed, record counts, `removeExpired()`, delete-all and the storage log |
+| **Inspector** | a live change feed, the latest notes from `@StoredQuery`, record counts, `removeExpired()`, delete-all and the storage log |
 
 The Domain layer never imports the package, and the demo's tests run its real repositories and
 view models on an in-memory store with an injected clock.
@@ -1163,6 +1202,7 @@ Stored data carries over across every release. Only these releases need code cha
 
 | From → to | What to change |
 |---|---|
+| 1.3 → 1.4 | Nothing required. Apps with the iCloud entitlement should update: SwiftData could refuse to open the store. |
 | 1.2 → 1.3 | Nothing required. To sync through iCloud, add the `SwiftLocalStorageCloudKit` product (preview). |
 | 1.1 → 1.2 | Nothing required. Stores upgrade to schema V4 automatically (three empty sync tables). Sync is opt-in and a preview. |
 | 1.0 → 1.1 | Nothing required. Two different `equals` on one index now match nothing instead of failing a precondition. |

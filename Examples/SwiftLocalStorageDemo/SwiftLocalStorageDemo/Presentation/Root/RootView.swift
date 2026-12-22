@@ -1,3 +1,4 @@
+import SwiftLocalStorage
 import SwiftUI
 
 struct RootView: View {
@@ -14,6 +15,7 @@ struct RootView: View {
             InspectorView(viewModel: container.inspector)
                 .tabItem { Label("Inspector", systemImage: "cylinder.split.1x2") }
         }
+        .localStorage(container.storage)
         .preferredColorScheme(container.settings.settings.appearance.colorScheme)
     }
 }

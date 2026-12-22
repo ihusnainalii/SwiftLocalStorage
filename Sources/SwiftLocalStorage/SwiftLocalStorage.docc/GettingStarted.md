@@ -12,6 +12,9 @@ let cache   = try LocalStorage(configuration: .init(name: "Cache"))
 let preview = try LocalStorage(configuration: .inMemory)           // previews and tests
 ```
 
+To share a store with widgets and extensions, set ``LocalStorageConfiguration/location`` to
+``StorageLocation/appGroup(_:)``. Let one process write and the others read.
+
 ## Save and read entities
 
 Any `Codable & Identifiable & Sendable` type can be stored. Saving a value whose `id` already

@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+`@StoredQuery` for SwiftUI and a configurable store location. The stable 1.x API is unchanged.
+
+### Added
+- `@StoredQuery`: a SwiftUI property wrapper over live queries, with loading and error state. Set the storage once with `.localStorage(_:)`.
+- `LocalStorageConfiguration.location`: open the store in an app group (`.appGroup`) or a folder of your choice (`.directory`). The default is unchanged.
+- Demo: the Inspector lists the latest notes with `@StoredQuery`.
+- CI also builds and tests the package on Xcode 27, next to the oldest supported toolchain (Xcode 16.4).
+
+### Changed
+- ROADMAP lists 1.2.0, 1.3.0 and 1.4.0 as shipped.
+- CI and the release workflow run their Xcode 16.4 jobs on Intel Mac runners, because GitHub kept dropping them from the Apple silicon queue. The Xcode 27 job stays on Apple silicon and now builds visionOS, which Xcode 16.4 can't target on Intel.
+- The demo job waits for its simulator before testing.
+
+### Fixed
+- Opening a store in an app with the iCloud entitlement, which the CloudKit adapter needs. SwiftData's default would try to mirror the store itself and reject its unique keys; mirroring is now always off.
+- The "CI passed" check fails when a required job never ran. Jobs that GitHub abandoned for lack of a runner used to count as passing.
+- CI no longer caches build output. A runner image update left stale compiled modules in the cache and failed the demo build, and the cache saved no measurable time.
+
 ## [1.3.1] - 2026-12-09
 
 CI and licensing only; the library is unchanged from 1.3.0.
@@ -227,7 +247,8 @@ The API is now stable: every 1.x release stays source-compatible with this one.
 - GitHub Actions CI: build with warnings as errors and run tests on macOS.
 - README with installation, usage, key-value, repository, type naming and DTO evolution guidance.
 
-[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.1.2...v1.2.0

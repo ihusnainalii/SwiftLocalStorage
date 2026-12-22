@@ -19,17 +19,43 @@ actor SwiftDataEngine: StorageEngine {
 
     private static func open(_ configuration: LocalStorageConfiguration) throws -> SwiftDataEngine {
         let schema = Schema(versionedSchema: CurrentStorageSchema.self)
-        let modelConfiguration = ModelConfiguration(
-            configuration.name,
-            schema: schema,
-            isStoredInMemoryOnly: configuration.isStoredInMemoryOnly
-        )
+        let modelConfiguration = try modelConfiguration(for: configuration, schema: schema)
         let container = try ModelContainer(
             for: schema,
             migrationPlan: StorageMigrationPlan.self,
             configurations: [modelConfiguration]
         )
         return SwiftDataEngine(modelContainer: container)
+    }
+
+    /// `cloudKitDatabase` is always `.none`: with the iCloud entitlement SwiftData's default would
+    /// mirror the store itself, which its unique keys don't allow, so opening would fail.
+    static func modelConfiguration(
+        for configuration: LocalStorageConfiguration, schema: Schema
+    ) throws -> ModelConfiguration {
+        var group = ModelConfiguration.GroupContainer.automatic
+        if !configuration.isStoredInMemoryOnly {
+            switch configuration.location {
+            case .automatic:
+                break
+            case .appGroup(let identifier):
+                let container = FileManager.default.containerURL(
+                    forSecurityApplicationGroupIdentifier: identifier)
+                guard container != nil else { throw StorageLocationError.appGroupUnavailable(identifier) }
+                group = .identifier(identifier)
+            case .directory(let directory):
+                guard directory.isFileURL else { throw StorageLocationError.notAFileURL(directory) }
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                return ModelConfiguration(
+                    configuration.name, schema: schema,
+                    url: directory.appending(path: "\(configuration.name).store"), cloudKitDatabase: .none
+                )
+            }
+        }
+        return ModelConfiguration(
+            configuration.name, schema: schema, isStoredInMemoryOnly: configuration.isStoredInMemoryOnly,
+            groupContainer: group, cloudKitDatabase: .none
+        )
     }
 
     /// The last `sequence` handed out; loaded lazily from the store on first insert.

@@ -1,6 +1,27 @@
 # Observing Changes
 
-React to writes with a typed change feed or a live query.
+React to writes with a SwiftUI property wrapper, a typed change feed or a live query.
+
+## In a SwiftUI view
+
+``StoredQuery`` keeps a view in sync with the store. Set the storage once, near the root, with
+`localStorage(_:)`:
+
+```swift
+ContentView().localStorage(storage)
+
+struct UsersView: View {
+    @StoredQuery(User.self, options: FetchOptions(sort: .newestFirst)) private var users
+
+    var body: some View {
+        List(users) { Text($0.name) }
+            .overlay { if $users.isLoading { ProgressView() } }
+    }
+}
+```
+
+The projected value (`$users`) reports loading and errors. When the options or filters change, the
+query restarts and the previous values stay until the new ones arrive.
 
 ## Change feed
 

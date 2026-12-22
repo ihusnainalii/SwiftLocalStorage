@@ -19,7 +19,9 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 
 # macOS runners are the bottleneck (shared capacity, long queues), so the macOS work is grouped
-# into three jobs, and documentation-only changes skip them entirely.
+# into three jobs plus a short newest-Swift check, and documentation-only changes skip them entirely.
+# No build caches: they saved no measurable time, and compiled modules go stale (failing the build)
+# whenever GitHub updates the runner image.
 jobs:
   # Linux, seconds: which kinds of files changed?
   changes:
@@ -66,16 +68,11 @@ jobs:
     name: Build & test
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel  # same Xcode 16.4; the arm64 queue often drops jobs
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/cache@v6
-        with:
-          path: .build
-          key: spm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**') }}
-          restore-keys: spm-${{ runner.os }}-
       - name: Build (-warnings-as-errors)
         run: swift build --build-tests -Xswiftc -warnings-as-errors
       - name: Test with coverage
@@ -108,23 +105,19 @@ jobs:
           echo "Comparing against $baseline"
           swift package diagnose-api-breaking-changes "$baseline" --products SwiftLocalStorage
 
-  # macOS 2/3: the library and the CloudKit adapter for every Apple platform, plus DocC.
+  # macOS 2/3: the library and the CloudKit adapter for iOS, tvOS and watchOS, plus DocC.
   platforms:
     name: Apple platforms & DocC
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: .derivedData
-          key: dd-platforms-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**') }}
-          restore-keys: dd-platforms-${{ runner.os }}-
-      - name: Build every platform
+      # visionOS is built in newest-swift: Xcode 16.4 can't target it on an Intel Mac.
+      - name: Build iOS, tvOS and watchOS
         run: |
           set -o pipefail
-          for platform in "iOS Simulator" "tvOS Simulator" "watchOS Simulator" "visionOS Simulator"; do
+          for platform in "iOS Simulator" "tvOS Simulator" "watchOS Simulator"; do
             for scheme in SwiftLocalStorage SwiftLocalStorageCloudKit; do
               echo "::group::$scheme on $platform"
               xcodebuild build -scheme "$scheme" -destination "generic/platform=$platform" \
@@ -142,26 +135,54 @@ jobs:
     name: Demo app tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel  # same Xcode 16.4; the arm64 queue often drops jobs
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        with:
-          path: .derivedData
-          key: dd-demo-${{ runner.os }}-${{ hashFiles('Package.swift', 'Sources/**', 'Examples/**') }}
-          restore-keys: dd-demo-${{ runner.os }}-
+      # A fresh runner can report no simulators for a while, which fails the test run at once.
+      - name: Wait for the simulator
+        run: |
+          for _ in $(seq 12); do
+            xcodebuild -showdestinations -scheme SwiftLocalStorageDemo \
+              -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj 2>/dev/null \
+              | grep "platform:iOS Simulator" | grep "name:iPhone 16 }" && exit 0
+            sleep 10
+          done
+          echo "::error::No iPhone 16 simulator after 12 tries"
+          exit 1
       - run: |
           xcodebuild test -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj \
             -scheme SwiftLocalStorageDemo -destination 'platform=iOS Simulator,OS=latest,name=iPhone 16' \
             -derivedDataPath .derivedData -quiet
 
+  # The other jobs pin the oldest supported toolchain; this one follows the runner's default
+  # Xcode 27, so a break on newer Swift versions shows up here first.
+  newest-swift:
+    name: Newest Swift
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - run: swift build --build-tests -Xswiftc -warnings-as-errors
+      - run: swift test --parallel
+      - name: Build visionOS
+        run: |
+          for scheme in SwiftLocalStorage SwiftLocalStorageCloudKit; do
+            xcodebuild build -scheme "$scheme" -destination "generic/platform=visionOS Simulator" \
+              -derivedDataPath .derivedData -skipPackagePluginValidation -quiet
+          done
+
   # Single required status for branch protection. Skipped jobs (docs-only changes) count as passing.
   ci-ok:
     name: CI passed
     runs-on: ubuntu-latest
-    needs: [changes, lint, build-test, platforms, demo]
+    needs: [changes, lint, build-test, platforms, demo, newest-swift]
     if: always()
     steps:
-      - run: |
-          echo "Results: ${{ toJSON(needs.*.result) }}"
-          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]
+      # Allow-list, not deny-list: a job that never got a runner reports "abandoned".
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: echo "$RESULTS" | jq -e 'length > 0 and all(. == "success" or . == "skipped")'

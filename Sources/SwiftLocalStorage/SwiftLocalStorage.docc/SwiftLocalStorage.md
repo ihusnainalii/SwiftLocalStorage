@@ -31,6 +31,8 @@ between app versions.
 - ``LocalStorage``
 - ``LocalRepository``
 - ``LocalStorageConfiguration``
+- ``StorageLocation``
+- ``StorageLocationError``
 - ``LocalStorageError``
 
 ### Caching
@@ -57,6 +59,7 @@ between app versions.
 ### Observing changes
 
 - <doc:ObservingChanges>
+- ``StoredQuery``
 - ``StorageChange``
 - ``StorageSequence``
 
