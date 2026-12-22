@@ -108,9 +108,9 @@ struct StoredQueryTests {
         continuation.onTermination = { _ in ended.set() }
         var loader: Loader? = Loader()
         loader?.follow(.init(), in: storage) { _ in stream }
-        weak let released = loader
+        let released = { [weak loader] in loader }
         loader = nil
-        #expect(released == nil)
+        #expect(released() == nil)
         try await eventually { ended.isSet }
     }
 
