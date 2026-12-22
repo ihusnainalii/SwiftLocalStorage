@@ -1,3 +1,4 @@
+import SwiftLocalStorage
 import SwiftUI
 
 /// Looks inside the store: record counts, maintenance actions and the live storage log.
@@ -12,6 +13,8 @@ struct InspectorView: View {
                     LabeledContent("Products (live)", value: "\(viewModel.stats.liveProducts)")
                     LabeledContent("Notes", value: "\(viewModel.stats.notes)")
                 }
+
+                LatestNotesSection()
 
                 Section {
                     Button("Remove expired records", systemImage: "clock.badge.xmark") {
@@ -59,6 +62,26 @@ struct InspectorView: View {
                 Button("Delete all data", role: .destructive) { Task { await viewModel.deleteAll() } }
             }
             .errorAlert($viewModel.errorMessage)
+        }
+    }
+}
+
+/// Reads the store straight from the view: no view model, no stream to manage.
+private struct LatestNotesSection: View {
+    @StoredQuery(Note.self, options: FetchOptions(sort: .newestFirst, limit: 3)) private var notes
+
+    var body: some View {
+        Section {
+            if $notes.isLoading {
+                ProgressView()
+            } else if notes.isEmpty {
+                Text("No notes yet.").foregroundStyle(.secondary)
+            }
+            ForEach(notes) { Text($0.title) }
+        } header: {
+            Text("Latest notes")
+        } footer: {
+            Text("From @StoredQuery, updated after every write.")
         }
     }
 }
@@ -125,5 +148,5 @@ private struct LogRow: View {
 
 #Preview {
     let container = AppContainer.preview()
-    InspectorView(viewModel: container.inspector)
+    InspectorView(viewModel: container.inspector).localStorage(container.storage)
 }

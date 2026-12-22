@@ -12,6 +12,8 @@ public struct LocalStorageConfiguration: Sendable {
     public var logLevel: StorageLogLevel
     /// Upgrade steps for stored DTOs whose ``LocalStorageVersioned/storageVersion`` has moved on.
     public var migrations: [StorageMigration]
+    /// Where the store lives on disk. Set it before opening; the default keeps SwiftData's location.
+    public var location: StorageLocation = .automatic
     /// Types whose records are journaled for a sync adapter. **Preview** API.
     @_spi(SwiftLocalStorageSync) public var syncedTypes: [any LocalStorageSyncable.Type] = []
 

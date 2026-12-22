@@ -4,6 +4,8 @@ import Foundation
 /// Composition root: the one place that knows every concrete type and wires the layers together.
 @MainActor
 final class AppContainer {
+    /// For `@StoredQuery` views; everything else goes through the repositories.
+    let storage: LocalStorage
     let logFeed: StorageLogFeed
     let settings: SettingsViewModel
     let catalog: CatalogViewModel
@@ -22,6 +24,7 @@ final class AppContainer {
         let noteRepository = LocalNoteRepository(storage: storage)
         let maintenanceRepository = LocalMaintenanceRepository(storage: storage)
 
+        self.storage = storage
         self.logFeed = logFeed
         settings = SettingsViewModel(repository: settingsRepository)
         catalog = CatalogViewModel(

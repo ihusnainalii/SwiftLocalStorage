@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `@StoredQuery`: a SwiftUI property wrapper over live queries, with loading and error state. Set the storage once with `.localStorage(_:)`.
+- `LocalStorageConfiguration.location`: open the store in an app group (`.appGroup`) or a folder of your choice (`.directory`). The default is unchanged.
+- Demo: the Inspector lists the latest notes with `@StoredQuery`.
+
+### Fixed
+- Opening a store in an app with the iCloud entitlement, which the CloudKit adapter needs. SwiftData's default would try to mirror the store itself and reject its unique keys; mirroring is now always off.
+
 ## [1.3.1] - 2026-12-09
 
 CI and licensing only; the library is unchanged from 1.3.0.
