@@ -1,6 +1,6 @@
 # SwiftLocalStorage 1.4: `@StoredQuery` and Store Location: Design Spec
 
-**Status:** Draft, awaiting review · **Date:** 2026-12-22 · **Target:** `v1.4.0` · **Branch:** `feat/1.4.0`
+**Status:** Approved · **Date:** 2026-12-22 · **Target:** `v1.4.0` · **Branch:** `feat/1.4.0`
 
 ## 1. Goal
 
@@ -18,6 +18,7 @@ Two additions to the stable API, with no breaking changes:
 | Finding the storage | The SwiftUI environment, set once with `.localStorage(_:)`. |
 | Location API | A `location` property on `LocalStorageConfiguration`. A new `init` parameter would remove the current initializer and break the 1.x promise. |
 | Default location | `.automatic`, which is what 1.3 does. Existing stores stay where they are. |
+| SwiftData's own CloudKit mirroring | Always off (`cloudKitDatabase: .none`). Its default turns on with the iCloud entitlement and rejects the store's unique keys. |
 | Processes | One writer (the app), any number of readers (widgets, extensions). |
 
 ## 3. Public API
