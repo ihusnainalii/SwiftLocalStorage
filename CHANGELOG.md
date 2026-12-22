@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- CI also builds and tests the package on Xcode 27, next to the oldest supported toolchain (Xcode 16.4).
+
+### Changed
+- ROADMAP lists 1.2.0 and 1.3.0 as shipped.
+
 ## [1.3.1] - 2026-12-09
 
 CI and licensing only; the library is unchanged from 1.3.0.

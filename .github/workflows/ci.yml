@@ -19,7 +19,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 
 # macOS runners are the bottleneck (shared capacity, long queues), so the macOS work is grouped
-# into three jobs, and documentation-only changes skip them entirely.
+# into three jobs plus a short newest-Swift check, and documentation-only changes skip them entirely.
 jobs:
   # Linux, seconds: which kinds of files changed?
   changes:
@@ -155,11 +155,26 @@ jobs:
             -scheme SwiftLocalStorageDemo -destination 'platform=iOS Simulator,OS=latest,name=iPhone 16' \
             -derivedDataPath .derivedData -quiet
 
+  # The other jobs pin the oldest supported toolchain; this one follows the runner's default
+  # Xcode 27, so a break on newer Swift versions shows up here first.
+  newest-swift:
+    name: Newest Swift
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - run: swift build --build-tests -Xswiftc -warnings-as-errors
+      - run: swift test --parallel
+
   # Single required status for branch protection. Skipped jobs (docs-only changes) count as passing.
   ci-ok:
     name: CI passed
     runs-on: ubuntu-latest
-    needs: [changes, lint, build-test, platforms, demo]
+    needs: [changes, lint, build-test, platforms, demo, newest-swift]
     if: always()
     steps:
       - run: |

@@ -13,6 +13,8 @@
 | **0.6.0** | `LocalStorageIndexed` (up to 3 string/number indexes), in-store `matching:` filters, `orderedBy:`, counts and pages, automatic re-indexing, schema V3 |
 | **1.0.0** | API freeze (CI breakage check), DocC catalog, benchmarks target, linear batch saves, multi-platform CI (iOS, macOS, tvOS, watchOS, visionOS) |
 | **1.1.0** | Live queries over indexed filters, `hasPrefix` / `oneOf` string filters, batched `where:` and `migrateAll`, Actions on Node 24 |
+| **1.2.0** | Sync foundation (preview): change journal, tombstones, conflict resolvers and a small adapter API; schema V4 |
+| **1.3.0** | `SwiftLocalStorageCloudKit` adapter on `CKSyncEngine` (preview), optional iCloud sync in the demo |
 
 ## Exploring: optional sync (local-first)
 
