@@ -68,7 +68,7 @@ jobs:
     name: Build & test
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel  # same Xcode 16.4; the arm64 queue often drops jobs
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,7 +134,7 @@ jobs:
     name: Demo app tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel  # same Xcode 16.4; the arm64 queue often drops jobs
     steps:
       - uses: actions/checkout@v7
       - run: |
