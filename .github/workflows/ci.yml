@@ -110,7 +110,7 @@ jobs:
     name: Apple platforms & DocC
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - name: Build every platform

@@ -18,7 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - ROADMAP lists 1.2.0, 1.3.0 and 1.4.0 as shipped.
-- CI runs the build and test job and the demo tests on Intel Mac runners, because GitHub kept dropping them from the Apple silicon queue. The Xcode version is the same.
+- CI and the release workflow run their Xcode 16.4 jobs on Intel Mac runners, because GitHub kept dropping them from the Apple silicon queue. The Xcode 27 job stays on Apple silicon.
 
 ### Fixed
 - Opening a store in an app with the iCloud entitlement, which the CloudKit adapter needs. SwiftData's default would try to mirror the store itself and reject its unique keys; mirroring is now always off.
