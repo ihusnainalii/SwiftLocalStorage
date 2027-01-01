@@ -19,7 +19,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    runs-on: macos-15
+    runs-on: macos-15-intel  # the arm64 queue often drops jobs
     permissions:
       security-events: write
       actions: read

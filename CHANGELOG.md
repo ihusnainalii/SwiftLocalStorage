@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The CodeQL scan runs on an Intel Mac runner, like the other Xcode 16.4 jobs. GitHub dropped the weekly scan on December 28 for lack of an Apple silicon runner.
+
 ## [1.4.0] - 2026-12-22
 
 `@StoredQuery` for SwiftUI and a configurable store location. The stable 1.x API is unchanged.
