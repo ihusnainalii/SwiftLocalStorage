@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 - Faster CI: the demo tests run on the Mac instead of in a simulator, CodeQL scans only the package, and "CI passed" no longer waits for the Xcode 27 job, which still runs and reports.
 
+### Fixed
+- SwiftUI tests could time out on a slow CI runner under the thread sanitizer.
+
 ## [1.5.0] - 2027-01-01
 
 `@StoredValue` for SwiftUI and live key-value entries. The stable 1.x API is unchanged.

@@ -50,10 +50,11 @@ func makeStorage(clock: TestDateClock? = nil) throws -> LocalStorage {
 }
 
 /// Waits for `condition`; the main actor stays free for other tasks.
+/// The limit only stops a stuck test: a CI runner under a sanitizer can need over 15 seconds.
 @MainActor func eventually(
     _ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
-    let deadline = ContinuousClock.now + .seconds(10)
+    let deadline = ContinuousClock.now + .seconds(60)
     while try await !condition() {
         guard ContinuousClock.now < deadline else {
             Issue.record("Timed out", sourceLocation: sourceLocation)
