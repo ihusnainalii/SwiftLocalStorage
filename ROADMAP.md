@@ -16,6 +16,7 @@
 | **1.2.0** | Sync foundation (preview): change journal, tombstones, conflict resolvers and a small adapter API; schema V4 |
 | **1.3.0** | `SwiftLocalStorageCloudKit` adapter on `CKSyncEngine` (preview), optional iCloud sync in the demo |
 | **1.4.0** | `@StoredQuery` for SwiftUI views, configurable store location (app group or folder) |
+| **1.5.0** | `@StoredValue` for SwiftUI views, live streams of key-value entries |
 
 ## Exploring: optional sync (local-first)
 
