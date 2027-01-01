@@ -246,35 +246,97 @@ Every call is `async`, and every call except the streaming ones `throws` a `Loca
 
 ## Architecture
 
-```text
- Your Codable DTOs
-        │
-        ▼
-┌─────────────────────────┐   encode / decode (StorageEncoder / StorageDecoder)
-│      LocalStorage       │   key building, expiry policy, error mapping, logging
-│  LocalRepository<T>     │
-└────────────┬────────────┘
-             │  records: key + bytes + dates + index values   (internal StorageEngine protocol)
-             ▼
-┌─────────────────────────┐        ┌──────────────────────────┐
-│ SwiftDataEngine         │        │ InMemoryStorageEngine    │
-│ (@ModelActor)           │        │ (test double, SPI)       │
-└────────────┬────────────┘        └──────────────────────────┘
-             ▼
-  ModelContainer ── StoredRecord (@Model, schema V3; V1 and V2 stores upgrade in place)
+```mermaid
+flowchart TD
+    App["Your app"]
+    subgraph Core["SwiftLocalStorage"]
+        UI["@StoredQuery<br/>@StoredValue"]
+        LS["LocalStorage<br/>LocalRepository"]
+        Sync["Sync API<br/>(preview)"]
+        Port["StorageEngine<br/>(protocol)"]
+        SD["SwiftDataEngine<br/>(actor)"]
+        Mem["In-memory engine<br/>(for tests)"]
+    end
+    subgraph Cloud["SwiftLocalStorageCloudKit (preview)"]
+        CK["CloudKitSyncAdapter"]
+    end
+    Store[("SwiftData store<br/>schema V4")]
+    iCloud[("User's private<br/>iCloud")]
+    App --> UI --> LS
+    App --> LS
+    App -.->|optional| CK
+    CK --> Sync --> LS
+    LS --> Port
+    Port --> SD --> Store
+    Port --> Mem
+    CK <--> iCloud
 ```
 
-- **One envelope table.** Every value is a `StoredRecord` row: a unique `key`, a `kind`, the type
+- **`LocalStorage` does the thinking.** It handles encoding, keys, expiry, migrations, change events,
+  errors and logging. The engine protocol below it is internal and deals only in keys and bytes.
+- **One table for your data.** Every value is a `StoredRecord` row: a unique `key`, a `kind`, the type
   name, the encoded `payload`, the payload's DTO `schemaVersion`, `createdAt` / `updatedAt` /
   `expiresAt`, an insertion `sequence` that keeps same-instant records in the order they were saved,
   and three string plus three number **index slots** with the signature of the index declaration
   that filled them. Adding a new DTO type never changes the SwiftData schema.
-- **Two kinds of versioning.** The *store* schema (V1 → V2 → V3) migrates through a SwiftData
+- **Two kinds of versioning.** The *store* schema (V1 → V2 → V3 → V4) migrates through a SwiftData
   `SchemaMigrationPlan` when the store opens. *Your DTOs* migrate record by record through
   `StorageMigration` steps when they are read.
 - **Encoding happens outside the actor.** `LocalStorage` encodes and decodes; the engine only moves
   bytes. That keeps the actor's critical section short and the engine free of generics.
 - **Only value snapshots leave the actor.** Live `@Model` objects never cross an isolation boundary.
+
+### The store
+
+Your values live in `StoredRecord`. The other three tables belong to sync and stay empty until you
+use it. The tables share record keys but have no database relationships, because a queued deletion
+outlives its record.
+
+```mermaid
+erDiagram
+    StoredRecord |o..o| SyncJournalEntry : "same key"
+    StoredRecord |o..o| SyncRecordMetadata : "same key"
+    StoredRecord {
+        String key UK "type and ID, or the key-value key"
+        String kind "entity or key-value"
+        String typeName
+        Data payload "your encoded value"
+        Int schemaVersion "your type's version"
+        Date createdAt
+        Date updatedAt
+        Date expiresAt "optional"
+        Int sequence "insertion order"
+        String s0_s1_s2 "three string index slots"
+        Double n0_n1_n2 "three number index slots"
+        String indexSignature "optional"
+    }
+    SyncJournalEntry {
+        String key UK
+        String typeName
+        Bool isDeletion
+        Int revision "increases with every change"
+    }
+    SyncRecordMetadata {
+        String key UK
+        Data remoteTag "the server's version"
+        Data basePayload "last synced value, for merging"
+        Int baseVersion
+        Date remoteModifiedAt
+    }
+    SyncStateEntry {
+        String name UK
+        Data data "sync position and counters"
+    }
+```
+
+Older stores upgrade when they open, one step at a time, and keep their records:
+
+```mermaid
+flowchart LR
+    V1["V1<br/>0.1 to 0.2.2<br/>records"] -->|"adds insertion order"| V2["V2<br/>0.2.3 to 0.5"]
+    V2 -->|"adds index slots"| V3["V3<br/>0.6 to 1.1"]
+    V3 -->|"adds three sync tables"| V4["V4<br/>1.2 and later"]
+```
 
 ### How data flows
 
@@ -285,10 +347,14 @@ written in one transaction, and observers hear about it only after the commit.
 flowchart LR
     A["save(value)"] --> B["Encode the DTO<br/>on the caller's task"]
     B --> C["Compute index values<br/>(indexed types only)"]
-    C --> D["Engine upsert<br/>one transaction"]
+    C --> D["Engine upsert, one transaction:<br/>the record, plus a queued change<br/>if the type syncs"]
     D -->|committed| E["Publish .inserted / .updated"]
+    D -->|committed, type syncs| S["Tell the sync adapter<br/>there is work to send"]
     D -->|failed| F["Throw LocalStorageError<br/>nothing written, no events"]
 ```
+
+Only permanent values of types registered for [sync](#sync-preview) are queued. Values that expire
+stay on the device.
 
 **Reading.** An expired record reads as missing and is deleted on the spot. A record saved by an
 older app version is upgraded through your migration steps, decoded, and saved back once, keeping
@@ -411,6 +477,25 @@ struct SettingsView: View {
 - A change can be lost if the app is killed right after it. Use `try await storage.set` for a value
   that must be saved before you continue.
 - When two views change the same key, the last save wins for the whole value.
+
+It either follows the stored value or saves your change, never both at once, so an older stored value
+can't replace a newer one on screen:
+
+```mermaid
+stateDiagram-v2
+    state "Loading, changes are ignored" as Loading
+    state "Following the stored value, changes allowed" as Following
+    state "Saving, only the newest change is kept" as Saving
+    state "Failed to load, changes are ignored" as Failed
+    [*] --> Loading
+    Loading --> Following: loaded, or nothing stored
+    Loading --> Failed: can't be read
+    Following --> Saving: the view changes the value
+    Saving --> Saving: changed again
+    Saving --> Following: saved or failed, so read the entry again
+    Following --> Failed: a later read fails
+    Failed --> Loading: the key or storage changes
+```
 
 **As a stream:** `updates(of:forKey:)` yields the value now and after every change, and `nil` when
 nothing is stored:
@@ -676,6 +761,46 @@ for await event in cloud.events { … }  // syncing, upToDate, failed, accountCh
   and an iCloud account switch keeps local data and uploads it to the new account.
 - The demo app has an "iCloud sync" switch; `Examples/SwiftLocalStorageDemo/ICLOUD-TESTING.md`
   walks through setup and two-device scenarios.
+
+**Sending.** The queue lives in the store, so changes made offline are still sent after the app is
+opened again.
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant Store as LocalStorage
+    participant CK as CloudKitSyncAdapter
+    participant Cloud as iCloud
+    App->>Store: save or delete a synced value
+    Note over Store: the change is queued in the same transaction
+    Store-->>CK: there is work to send
+    CK->>Store: read queued changes
+    CK->>Cloud: send up to 200 at a time
+    alt accepted
+        Cloud-->>CK: saved
+        CK->>Store: remove from the queue, unless edited again since
+    else a newer version is already there
+        Cloud-->>CK: rejected, with the newer version
+        CK->>Store: resolve the conflict
+        Note over Store,CK: whatever is still queued is sent again
+    end
+```
+
+**Receiving.** Changes from other devices are applied in one transaction, and observers are told as
+for local writes.
+
+```mermaid
+flowchart TD
+    A["A change arrives from iCloud"] --> B{"Is this version<br/>already here?"}
+    B -->|yes| Z["Nothing to do"]
+    B -->|no| C{"Is a local change to the<br/>same record still queued?"}
+    C -->|no| R["Take the remote version"]
+    C -->|yes| D["Your type's resolve function gets the<br/>local, remote and last synced versions"]
+    D -->|keepRemote| R
+    D -->|keepLocal| L["Keep the local version<br/>and send it again"]
+    D -->|merged| M["Save the merged value<br/>and send it"]
+    D -->|delete| X["Delete it here and in iCloud"]
+```
 
 The API (foundation and adapter) is a preview behind `@_spi(SwiftLocalStorageSync)`. It joins the
 1.x stability promise once real-device testing of the CloudKit adapter is complete.
@@ -1232,12 +1357,11 @@ For a cache, a miss is normal control flow. Errors are reserved for things that 
 wrong.
 
 **Can I use my own storage engine?**
-Not yet. The engine protocol is internal while its shape settles. It will be considered for public
-API before 1.0.
+Not yet. The engine protocol stays internal in 1.x.
 
 **What happens to data already on devices when I update the package?**
-It's kept. The store schema upgrades itself when the store opens: stores from 0.1–0.2.2 (V1) and
-0.2.3–0.5 (V2) move to the current V3 in place. Records written before indexes existed are
+It's kept. The store schema upgrades itself when the store opens: stores from 0.1–0.2.2 (V1),
+0.2.3–0.5 (V2) and 0.6–1.1 (V3) move to the current V4 in place. Records written before indexes existed are
 re-indexed on the first indexed query. Your *DTO* changes are yours to migrate, see
 [Migrating stored DTOs](#migrating-stored-dtos).
 
