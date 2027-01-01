@@ -20,7 +20,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License" /></a>
 </p>
 
-- **Version:** 1.4.0 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
+- **Version:** 1.5.0 (stable API: every 1.x release is source-compatible; see [Versioning](#versioning))
 - **Docs:** DocC catalog in [`Sources/SwiftLocalStorage/SwiftLocalStorage.docc`](Sources/SwiftLocalStorage/SwiftLocalStorage.docc) (a static archive is attached to each release)
 - **Swift:** 6.0 (`swift-tools-version:6.0`, Swift 6 language mode)
 - **Platforms:** iOS 17+, macOS 14+, tvOS 17+, watchOS 10+, visionOS 1+
@@ -31,6 +31,7 @@
 
 ## Table of contents
 
+- [What's new](#whats-new)
 - [Overview](#overview)
 - [Features](#features)
 - [Requirements](#requirements)
@@ -71,6 +72,30 @@
 - [Security policy](#security-policy)
 - [License](#license)
 - [Author](#author)
+
+---
+
+## What's new
+
+**1.5.0: live key-value entries**
+
+- [`@StoredValue`](#key-value-storage) reads, follows and saves one entry from a SwiftUI view, like
+  `@AppStorage` for any `Codable` type.
+- `updates(of:forKey:)` streams one entry: the value now, then after every change.
+- Changes made before an entry has loaded are ignored, so a default can't replace stored data.
+
+```swift
+@StoredValue("settings") private var settings = AppSettings(darkMode: false, fontSize: 14)
+```
+
+**1.4.0: SwiftUI queries and store location**
+
+- [`@StoredQuery`](#observation-and-swiftui) shows a live query in a SwiftUI view, with loading and
+  error state.
+- The store can live in an app group or a folder you choose (see [Configuration](#configuration)).
+- Apps with the iCloud entitlement can open their store again.
+
+Updating needs no code changes. See [Upgrading](#upgrading) and the full [CHANGELOG](CHANGELOG.md).
 
 ---
 
@@ -148,7 +173,7 @@ Apple-only.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.4.0"),
+    .package(url: "https://github.com/ihusnainalii/SwiftLocalStorage.git", from: "1.5.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: ["SwiftLocalStorage"]),
@@ -159,7 +184,7 @@ targets: [
 
 **File ▸ Add Package Dependencies…**, paste
 `https://github.com/ihusnainalii/SwiftLocalStorage.git`, choose **Up to Next Major Version** from
-`1.4.0`, and add the `SwiftLocalStorage` library to your target.
+`1.5.0`, and add the `SwiftLocalStorage` library to your target.
 
 ---
 

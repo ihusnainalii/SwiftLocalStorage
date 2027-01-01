@@ -6,9 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
+`@StoredValue` for SwiftUI and live key-value entries. The stable 1.x API is unchanged.
+
 ### Added
 - `@StoredValue`: a SwiftUI property wrapper that reads, follows and saves one key-value entry, like `@AppStorage` for any `Codable` type. Changes made before the entry has loaded are ignored, so a default can't replace stored data.
 - `updates(of:forKey:)`: a live stream of one key-value entry.
+- README: a "What's new" section for the latest releases.
 - Demo: the Inspector has a "Show storage log" switch kept by `@StoredValue`.
 - Design spec for 1.5, live key-value entries (`docs/specs/2027-01-01-swiftlocalstorage-v1.5-live-key-value-design.md`).
 
@@ -256,7 +261,8 @@ The API is now stable: every 1.x release stays source-compatible with this one.
 - GitHub Actions CI: build with warnings as errors and run tests on macOS.
 - README with installation, usage, key-value, repository, type naming and DTO evolution guidance.
 
-[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ihusnainalii/SwiftLocalStorage/compare/v1.2.0...v1.3.0
