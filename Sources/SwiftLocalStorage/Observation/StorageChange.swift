@@ -43,7 +43,7 @@ enum RawChange: Sendable {
     case expired
 }
 
-/// Fans changes out to observers, keyed by storage type name.
+/// Fans changes out to observers, keyed by storage type name, or by record key for key-value entries.
 final class ChangeHub: @unchecked Sendable {
     typealias Handler = @Sendable (RawChange) -> Void
 

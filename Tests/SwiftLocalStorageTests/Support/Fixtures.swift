@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @_spi(SwiftLocalStorageTesting) @testable import SwiftLocalStorage
 
 struct User: Codable, Identifiable, Sendable, Equatable {
@@ -46,4 +47,18 @@ final class TestDateClock: @unchecked Sendable {
 func makeStorage(clock: TestDateClock? = nil) throws -> LocalStorage {
     guard let clock else { return try LocalStorage(configuration: .inMemory) }
     return try LocalStorage(configuration: .inMemory, now: { clock.now })
+}
+
+/// Waits for `condition`; the main actor stays free for other tasks.
+@MainActor func eventually(
+    _ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation
+) async throws {
+    let deadline = ContinuousClock.now + .seconds(10)
+    while try await !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("Timed out", sourceLocation: sourceLocation)
+            return
+        }
+        try await Task.sleep(for: .milliseconds(5))
+    }
 }

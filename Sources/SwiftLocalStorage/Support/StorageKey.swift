@@ -15,7 +15,7 @@ public protocol LocalStorageNaming {
 
 /// Builds record keys. Kinds are namespaced so an entity can never collide with a key-value entry.
 enum StorageKey {
-    static func typeName<T>(of type: T.Type) -> String {
+    static func typeName(of type: Any.Type) -> String {
         (type as? any LocalStorageNaming.Type)?.storageTypeName ?? String(reflecting: type)
     }
 

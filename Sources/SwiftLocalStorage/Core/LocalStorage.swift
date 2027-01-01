@@ -269,15 +269,23 @@ public final class LocalStorage: Sendable {
     public func set<V: Codable & Sendable>(
         _ value: V, forKey key: String, expiration: CacheExpiration = .never
     ) async throws {
+        try await set(value, storedAs: V.self, forKey: key, expiration: expiration)
+    }
+
+    /// Stores `value` with the name and version of `type`, which differs from `V` for an optional.
+    func set<V: Encodable>(
+        _ value: V, storedAs type: Any.Type, forKey key: String, expiration: CacheExpiration
+    ) async throws {
         let timestamp = now()
         let write = RecordWrite(
             key: StorageKey.keyValue(key), kind: .keyValue,
-            typeName: StorageKey.typeName(of: V.self), payload: try encode(value),
-            expiresAt: expiration.expiresAt(from: timestamp), schemaVersion: StorageKey.version(of: V.self)
+            typeName: StorageKey.typeName(of: type), payload: try encode(value),
+            expiresAt: expiration.expiresAt(from: timestamp), schemaVersion: StorageKey.version(of: type)
         )
         try await perform("set \(write.key) (\(write.payload.count) bytes)", level: .info) {
             try await engine.upsert([write], now: timestamp)
         }
+        hub.publish([.updated(key)], to: write.key)
     }
 
     /// The value stored under `key`, or `nil` if there is none.
@@ -289,6 +297,7 @@ public final class LocalStorage: Sendable {
     public func remove(forKey key: String) async throws {
         let storageKey = StorageKey.keyValue(key)
         try await perform("remove \(storageKey)", level: .info) { try await engine.delete(keys: [storageKey]) }
+        hub.publish([.deleted(key)], to: storageKey)
     }
 
     // MARK: - Maintenance
@@ -432,9 +441,10 @@ public final class LocalStorage: Sendable {
         }
     }
 
-    private func value<T: Decodable>(_ type: T.Type, key: String) async throws -> T? {
+    /// The value under the record key `key`, stored as `storedType` (`type` itself by default).
+    func value<T: Decodable>(_ type: T.Type, storedAs storedType: Any.Type? = nil, key: String) async throws -> T? {
         guard let record = try await liveRecord(forKey: key) else { return nil }
-        return try await decode(type, from: record)
+        return try await decode(type, storedAs: storedType, from: record)
     }
 
     func encode<T: Encodable>(_ value: T) throws -> Data {
@@ -448,8 +458,10 @@ public final class LocalStorage: Sendable {
 
     /// Decodes `record` as `T`, first upgrading an older payload through the registered
     /// migrations and writing the upgraded payload back (timestamps untouched, no change events).
-    private func decode<T: Decodable>(_ type: T.Type, from record: RecordSnapshot) async throws -> T {
-        let current = StorageKey.version(of: type)
+    private func decode<T: Decodable>(
+        _ type: T.Type, storedAs storedType: Any.Type? = nil, from record: RecordSnapshot
+    ) async throws -> T {
+        let current = StorageKey.version(of: storedType ?? type)
         guard record.schemaVersion != current else {
             return try decodePayload(type, record.payload, key: record.key)
         }

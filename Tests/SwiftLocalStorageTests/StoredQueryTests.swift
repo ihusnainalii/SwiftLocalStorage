@@ -10,20 +10,6 @@ struct StoredQueryTests {
     private typealias Loader = StoredQueryLoader<User>
     private struct Failure: Error {}
 
-    /// Waits for `condition`; the main actor stays free for the loader's task.
-    private func eventually(
-        _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
-    ) async throws {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !condition() {
-            guard ContinuousClock.now < deadline else {
-                Issue.record("Timed out", sourceLocation: sourceLocation)
-                return
-            }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-    }
-
     private func all(_ options: FetchOptions = .default) -> Loader.Open {
         { $0.updates(of: User.self, options: options) }
     }
