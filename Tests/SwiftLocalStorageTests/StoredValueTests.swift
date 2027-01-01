@@ -276,6 +276,8 @@ struct StoredValueTests {
     private struct Probe: View {
         @StoredValue("n") private var number = 1
         @StoredValue("none") private var none: String?
+        // `= nil` picks the general initializer, so it is tested on purpose.
+        // swiftlint:disable:next implicit_optional_initialization
         @StoredValue("nilDefault") private var nilDefault: String? = nil
         let seen: @MainActor (Int, StoredValue<Int>.Status, Binding<Int>, Binding<String?>) -> Void
 

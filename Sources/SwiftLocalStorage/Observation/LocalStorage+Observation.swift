@@ -52,7 +52,9 @@ extension LocalStorage {
         of type: T.Type, matching filters: [StorageFilter], orderedBy order: StorageIndexOrder? = nil,
         options: FetchOptions = .default
     ) -> AsyncThrowingStream<[T], any Error> {
-        live(StorageKey.typeName(of: type)) { try await self.fetch(type, matching: filters, orderedBy: order, options: options) }
+        live(StorageKey.typeName(of: type)) {
+            try await self.fetch(type, matching: filters, orderedBy: order, options: options)
+        }
     }
 
     /// The value stored under `key`, then the value again after every change to it. `nil` means
