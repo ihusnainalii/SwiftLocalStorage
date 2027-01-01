@@ -40,20 +40,7 @@ struct InspectorView: View {
                     Text("From changes(of:), delivered after each write commits.")
                 }
 
-                Section {
-                    if viewModel.logFeed.entries.isEmpty {
-                        Text("No log lines yet.").foregroundStyle(.secondary)
-                    }
-                    ForEach(viewModel.logFeed.entries) { LogRow(entry: $0) }
-                } header: {
-                    HStack {
-                        Text("Storage log")
-                        Spacer()
-                        Button("Clear") { viewModel.logFeed.clear() }.font(.caption)
-                    }
-                } footer: {
-                    Text("Operation, key and byte count only. Payloads are never logged.")
-                }
+                StorageLogSection(logFeed: viewModel.logFeed)
             }
             .navigationTitle("Inspector")
             .refreshable { await viewModel.refresh() }
@@ -82,6 +69,33 @@ private struct LatestNotesSection: View {
             Text("Latest notes")
         } footer: {
             Text("From @StoredQuery, updated after every write.")
+        }
+    }
+}
+
+/// A switch kept in the store with `@StoredValue`, and the log it shows or hides.
+private struct StorageLogSection: View {
+    let logFeed: StorageLogFeed
+    @StoredValue("inspector.showsLog") private var showsLog = true
+
+    var body: some View {
+        Section {
+            Toggle("Show storage log", isOn: $showsLog)
+                .disabled(!_showsLog.status.isEditable)
+            if showsLog {
+                if logFeed.entries.isEmpty {
+                    Text("No log lines yet.").foregroundStyle(.secondary)
+                }
+                ForEach(logFeed.entries) { LogRow(entry: $0) }
+            }
+        } header: {
+            HStack {
+                Text("Storage log")
+                Spacer()
+                Button("Clear") { logFeed.clear() }.font(.caption)
+            }
+        } footer: {
+            Text("Operation, key and byte count only. Payloads are never logged. The switch is a @StoredValue.")
         }
     }
 }
