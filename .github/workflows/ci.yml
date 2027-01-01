@@ -19,8 +19,9 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
 
 # macOS runners are the bottleneck (shared capacity, long queues), so the macOS work is grouped
-# into three jobs plus a short newest-Swift check. Documentation-only changes skip them entirely, and
-# so does a merge to main whose exact files already passed on the pull request.
+# into three jobs plus a short newest-Swift check that doesn't block merging. Documentation-only
+# changes skip them entirely, and so does a merge to main whose exact files already passed on the
+# pull request.
 # No build caches: they saved no measurable time, and compiled modules go stale (failing the build)
 # whenever GitHub updates the runner image.
 jobs:
@@ -143,36 +144,34 @@ jobs:
           echo "Comparing against $baseline"
           swift package diagnose-api-breaking-changes "$baseline" --products SwiftLocalStorage
 
-  # macOS 3/3: the SwiftUI demo app's tests (the slowest job, so it runs on its own).
+  # macOS 3/3: the SwiftUI demo app. Its tests run on the Mac itself (Mac Catalyst), because a
+  # simulator takes minutes to start on these runners. The iOS app is built as well.
   demo:
     name: Demo app tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: macos-15-intel  # same Xcode 16.4; the arm64 queue often drops jobs
     env:
-      # The iOS version that ships with Xcode 16.4. Newer ones start very slowly on an Intel Mac.
-      DESTINATION: platform=iOS Simulator,OS=18.5,name=iPhone 16
+      PROJECT: Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj
     steps:
       - uses: actions/checkout@v7
-      # A fresh runner can report no simulators for a while, which fails the test run at once.
-      # The simulator then starts in the background while the app builds.
-      - name: Start the simulator
+      - name: Test on Mac Catalyst
         run: |
-          for _ in $(seq 12); do
-            id=$(xcrun simctl list devices available -j | jq -r \
-              '.devices["com.apple.CoreSimulator.SimRuntime.iOS-18-5"][]? | select(.name == "iPhone 16") | .udid' | head -1)
-            if [ -n "$id" ]; then xcrun simctl boot "$id"; exit 0; fi
-            sleep 10
-          done
-          echo "::error::No iPhone 16 simulator with iOS 18.5 after 12 tries"
-          exit 1
-      - run: |
-          xcodebuild test -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj \
-            -scheme SwiftLocalStorageDemo -destination "$DESTINATION" \
-            -derivedDataPath .derivedData -quiet COMPILER_INDEX_STORE_ENABLE=NO
+          set -o pipefail
+          xcodebuild test -project "$PROJECT" -scheme SwiftLocalStorageDemo \
+            -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath .derivedData \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO | tee test.log | grep -E 'error:|Test run with|TEST'
+          # Fail if the test bundle ever runs nothing.
+          grep -qE 'Test run with [1-9][0-9]* tests' test.log
+      - name: Build for iOS
+        run: >
+          xcodebuild build -project "$PROJECT" -scheme SwiftLocalStorageDemo
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath .derivedData -quiet
+          CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO
 
   # The other jobs pin the oldest supported toolchain; this one follows the runner's default
-  # Xcode 27, so a break on newer Swift versions shows up here first.
+  # Xcode 27, so a break on newer Swift versions shows up here first. "CI passed" doesn't wait for it:
+  # it needs an Apple silicon runner, which can take 20 minutes to arrive. Look at it before a release.
   newest-swift:
     name: Newest Swift
     needs: changes
@@ -195,7 +194,7 @@ jobs:
   ci-ok:
     name: CI passed
     runs-on: ubuntu-latest
-    needs: [changes, lint, build-test, platforms, demo, newest-swift]
+    needs: [changes, lint, build-test, platforms, demo]
     if: always()
     steps:
       # Allow-list, not deny-list: a job that never got a runner reports "abandoned".

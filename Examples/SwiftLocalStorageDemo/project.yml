@@ -14,6 +14,9 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "1.5.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Lets the app and its tests run on a Mac, without a simulator.
+    SUPPORTS_MACCATALYST: YES
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
 targets:
   SwiftLocalStorageDemo:
     type: application

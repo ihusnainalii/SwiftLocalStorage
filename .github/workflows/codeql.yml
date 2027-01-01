@@ -43,18 +43,9 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      # The demo links both libraries, so one build covers all the shipped code. CodeQL slows the
-      # compiler down a lot: build each file once, for one architecture.
-      - name: Build the libraries and the demo app
-        run: |
-          xcodebuild build \
-            -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj \
-            -scheme SwiftLocalStorageDemo \
-            -destination 'generic/platform=iOS Simulator' \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            ARCHS=x86_64 COMPILER_INDEX_STORE_ENABLE=NO
+      # Only the package: the demo app isn't shipped, and CodeQL spends minutes reading the iOS SDK for it.
+      - name: Build Swift package
+        run: swift build
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
