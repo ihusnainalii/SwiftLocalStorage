@@ -8,12 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - Demo: the app and its tests also run on a Mac (Mac Catalyst).
+- README: diagrams for iCloud sync, `@StoredValue`, the store's tables and how older stores upgrade.
 
 ### Changed
 - Faster CI: the demo tests run on the Mac instead of in a simulator, CodeQL scans only the package, and "CI passed" no longer waits for the Xcode 27 job, which still runs and reports.
 
 ### Fixed
 - SwiftUI tests could time out on a slow CI runner under the thread sanitizer.
+- README: the architecture diagram and FAQ said the store uses schema V3. It has been V4 since 1.2.
 
 ## [1.5.0] - 2027-01-01
 
