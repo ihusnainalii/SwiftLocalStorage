@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', LICENSE]
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -42,10 +43,9 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      - name: Build Swift package
-        run: swift build
-
-      - name: Build Demo App
+      # The demo links both libraries, so one build covers all the shipped code. CodeQL slows the
+      # compiler down a lot: build each file once, for one architecture.
+      - name: Build the libraries and the demo app
         run: |
           xcodebuild build \
             -project Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj \
@@ -53,7 +53,8 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            ARCHS=x86_64 COMPILER_INDEX_STORE_ENABLE=NO
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
