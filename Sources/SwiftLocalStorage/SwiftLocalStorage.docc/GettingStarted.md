@@ -47,6 +47,8 @@ let settings = try await storage.get(Settings.self, forKey: "settings")
 try await storage.remove(forKey: "settings")
 ```
 
+In a SwiftUI view, ``StoredValue`` reads, follows and saves an entry (see <doc:ObservingChanges>).
+
 ## Repositories
 
 A ``LocalRepository`` binds a storage to one type, which reads well in a data layer:

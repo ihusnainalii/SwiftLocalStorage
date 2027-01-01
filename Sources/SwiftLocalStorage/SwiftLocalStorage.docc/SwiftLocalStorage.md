@@ -60,6 +60,7 @@ between app versions.
 
 - <doc:ObservingChanges>
 - ``StoredQuery``
+- ``StoredValue``
 - ``StorageChange``
 - ``StorageSequence``
 

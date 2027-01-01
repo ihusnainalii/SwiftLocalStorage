@@ -108,7 +108,7 @@ natural fit for caching the DTOs that SwiftNetworkKit decodes.
 | Area | What you get |
 |---|---|
 | **Entity storage** | `save`, batch `save` (single transaction), `fetch` by ID, fetch all, `count`, `exists`, `delete`, bulk `delete`, `deleteAll` for any `Identifiable & Codable` type |
-| **Key-value storage** | `set` / `get` / `remove` for any `Codable` value under a string key |
+| **Key-value storage** | `set` / `get` / `remove` for any `Codable` value under a string key, a live stream per key, and `@StoredValue` for SwiftUI views |
 | **Repositories** | `storage.repository(User.self)`, a typed handle without the `T.self` noise |
 | **Queries** | Four sort orders, `limit` / `offset` pushed down to SwiftData, 1-based pages with totals, and closure filters on any DTO field |
 | **Indexed fields** | Declare up to three fields per type; `matching:` filters, `orderedBy:`, counts and pages on them run inside SwiftData |
@@ -208,7 +208,7 @@ Every call is `async`, and every call except the streaming ones `throws` a `Loca
 | Delete | `delete(T.self, id:)`, `delete([values])`, `deleteAll(T.self)` | `delete(id:)`, `delete(_:)`, `deleteAll()` |
 | Metadata | `metadata(T.self, id:)` → `StorageMetadata?` | `metadata(id:)` |
 | Observe | `changes(of:)`, `updates(of:options:)`, `updates(of:matching:orderedBy:options:)`, `all(_:batchSize:)`, `@StoredQuery` in SwiftUI | `changes()`, `updates(options:)`, `updates(matching:…)`, `all(batchSize:)` |
-| Key-value | `set(_:forKey:expiration:)`, `get(_:forKey:)`, `remove(forKey:)` | not available |
+| Key-value | `set(_:forKey:expiration:)`, `get(_:forKey:)`, `remove(forKey:)`, `updates(of:forKey:)`, `@StoredValue` in SwiftUI | not available |
 | Maintenance | `removeExpired()`, `removeAll()`, `migrateAll(T.self)` | not available |
 
 | Protocol your type can adopt | Purpose |
@@ -357,6 +357,43 @@ try await storage.set(AppSettings(darkMode: true, fontSize: 14), forKey: "settin
 let settings = try await storage.get(AppSettings.self, forKey: "settings")   // AppSettings?
 try await storage.set(Date(), forKey: "lastSync")
 try await storage.remove(forKey: "settings")
+```
+
+**In a view:** `@StoredValue` works like `@AppStorage`, for any `Codable` type. It reads the entry,
+follows it, and saves what the view changes. Set the storage once near the root with
+`.localStorage(storage)`:
+
+```swift
+struct SettingsView: View {
+    @StoredValue("settings") private var settings = AppSettings(darkMode: false, fontSize: 14)
+    @StoredValue("lastSync") private var lastSync: Date?
+
+    var body: some View {
+        Form {
+            Toggle("Dark mode", isOn: $settings.darkMode)
+            Button("Forget last sync") { lastSync = nil }   // nil removes the entry
+        }
+        .disabled(!_settings.status.isEditable || !_lastSync.status.isEditable)
+    }
+}
+```
+
+- The default shows while nothing is stored. It isn't saved by itself.
+- Changes made before the entry has loaded, or after it failed to load, are **ignored**, so a
+  default can't replace stored data. Disable controls until `status.isEditable` is `true`.
+- A change shows at once and is saved in the background, without an expiration. If the save fails,
+  the stored value comes back and `status.error` holds the failure.
+- A change can be lost if the app is killed right after it. Use `try await storage.set` for a value
+  that must be saved before you continue.
+- When two views change the same key, the last save wins for the whole value.
+
+**As a stream:** `updates(of:forKey:)` yields the value now and after every change, and `nil` when
+nothing is stored:
+
+```swift
+for try await settings in storage.updates(of: AppSettings.self, forKey: "settings") {
+    apply(settings)   // AppSettings?
+}
 ```
 
 > [!WARNING]
@@ -554,8 +591,9 @@ for await change in storage.changes(of: User.self) {
 | `removeAll()` | `.cleared` for every observed type |
 | `removeExpired()` removing records | `.expired` for every observed type |
 
-Events are delivered after the write commits. Failed writes, key-value entries, lazy expiry on read,
-and writes made by *another* `LocalStorage` instance don't produce events.
+Events are delivered after the write commits. Failed writes, lazy expiry on read, and writes made by
+*another* `LocalStorage` instance don't produce events. Key-value entries have their own stream,
+`updates(of:forKey:)` (see [Key-value storage](#key-value-storage)).
 
 **Large types:** `all(_:batchSize:)` loads one batch per step instead of everything at once:
 
@@ -1111,7 +1149,7 @@ built with Clean Architecture + MVVM:
 | **Catalog** | cache-first loading with a live expiry countdown, paging, and a category filter and price sort on indexed fields |
 | **Notes** | a CRUD repository rendered from a live indexed query, with prefix search (`hasPrefix`) and a priority filter (`oneOf`) running in the store; `Note` is on version 2 with a migration |
 | **Settings** | key-value storage for preferences and launch bookkeeping |
-| **Inspector** | a live change feed, the latest notes from `@StoredQuery`, record counts, `removeExpired()`, delete-all and the storage log |
+| **Inspector** | a live change feed, the latest notes from `@StoredQuery`, record counts, `removeExpired()`, delete-all and the storage log, with a switch kept by `@StoredValue` |
 
 The Domain layer never imports the package, and the demo's tests run its real repositories and
 view models on an in-memory store with an injected clock.
@@ -1143,8 +1181,8 @@ open Examples/SwiftLocalStorageDemo/SwiftLocalStorageDemo.xcodeproj
   indexes per type; string matching is case-sensitive.
 - **Change events are per instance.** Only writes made through the same `LocalStorage` instance are
   observed. Share one instance per store.
-- **Key-value entries aren't observable.** Live queries (`updates`) refetch once per burst of
-  writes to the type, even when the write doesn't affect the result.
+- **Live queries refetch on every write to their type.** `updates` refetches once per burst of
+  writes, even when the write doesn't affect the result.
 - **Migrations go forward only.** An older app build reading a newer record gets `migrationFailed`
   with `storedVersionNewer`.
 - **Apple platforms only**, because SwiftData is Apple-only.
@@ -1202,6 +1240,7 @@ Stored data carries over across every release. Only these releases need code cha
 
 | From → to | What to change |
 |---|---|
+| 1.4 → 1.5 | Nothing required. |
 | 1.3 → 1.4 | Nothing required. Apps with the iCloud entitlement should update: SwiftData could refuse to open the store. |
 | 1.2 → 1.3 | Nothing required. To sync through iCloud, add the `SwiftLocalStorageCloudKit` product (preview). |
 | 1.1 → 1.2 | Nothing required. Stores upgrade to schema V4 automatically (three empty sync tables). Sync is opt-in and a preview. |

@@ -75,7 +75,7 @@ public enum StorageMigrationError: Error, Sendable, Equatable {
 }
 
 extension StorageKey {
-    static func version<T>(of type: T.Type) -> Int {
+    static func version(of type: Any.Type) -> Int {
         (type as? any LocalStorageVersioned.Type)?.storageVersion ?? 1
     }
 }
