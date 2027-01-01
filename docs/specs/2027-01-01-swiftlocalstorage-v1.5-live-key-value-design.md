@@ -1,6 +1,6 @@
 # SwiftLocalStorage 1.5: Live Key-Value Entries: Design Spec
 
-**Status:** Awaiting review · **Date:** 2027-01-01 · **Target:** `v1.5.0` · **Branch:** `feat/1.5.0`
+**Status:** Approved · **Date:** 2027-01-01 · **Target:** `v1.5.0` · **Branch:** `feat/1.5.0`
 
 ## 1. Goal
 

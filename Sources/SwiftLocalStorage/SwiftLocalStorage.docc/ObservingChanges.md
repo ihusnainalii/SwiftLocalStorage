@@ -23,6 +23,23 @@ struct UsersView: View {
 The projected value (`$users`) reports loading and errors. When the options or filters change, the
 query restarts and the previous values stay until the new ones arrive.
 
+``StoredValue`` does the same for one key-value entry, and saves what the view changes:
+
+```swift
+struct SettingsView: View {
+    @StoredValue("settings") private var settings = AppSettings()
+
+    var body: some View {
+        Toggle("Dark mode", isOn: $settings.darkMode)
+            .disabled(!_settings.status.isEditable)
+    }
+}
+```
+
+Here the projected value (`$settings`) is a binding, so loading and errors are in
+``StoredValue/status``. Changes made before the entry has loaded are ignored, so a default can't
+replace stored data. Disable controls until ``StoredValue/Status/isEditable`` is `true`.
+
 ## Change feed
 
 ``LocalStorage/changes(of:)`` yields a ``StorageChange`` for every write to a type made through
@@ -58,4 +75,15 @@ each burst of writes, coalesced into a single refetch:
 For indexed types, ``LocalStorage/updates(of:matching:orderedBy:options:)`` is the same live query
 with an in-store filter (see <doc:IndexedFields>).
 
-Both streams end when the consuming task is cancelled.
+## Key-value entries
+
+``LocalStorage/updates(of:forKey:)`` follows one key. It yields the stored value immediately and
+after every change, and `nil` when nothing is stored:
+
+```swift
+for try await settings in storage.updates(of: AppSettings.self, forKey: "settings") {
+    apply(settings)
+}
+```
+
+Every stream ends when the consuming task is cancelled.

@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- `@StoredValue`: a SwiftUI property wrapper that reads, follows and saves one key-value entry, like `@AppStorage` for any `Codable` type. Changes made before the entry has loaded are ignored, so a default can't replace stored data.
+- `updates(of:forKey:)`: a live stream of one key-value entry.
+- Demo: the Inspector has a "Show storage log" switch kept by `@StoredValue`.
 - Design spec for 1.5, live key-value entries (`docs/specs/2027-01-01-swiftlocalstorage-v1.5-live-key-value-design.md`).
 
 ### Changed
